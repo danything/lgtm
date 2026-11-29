@@ -14,7 +14,12 @@
 
   import { api } from "#lib/api.js";
   import { copyText, lgtmImgTag } from "#lib/clipboard.js";
-  import { type Folder, type FolderFilter, folderParam } from "#lib/folders.js";
+  import {
+    type Folder,
+    type FolderFilter,
+    folderParam,
+    MOVE_MAX,
+  } from "#lib/folders.js";
   import type { GroupKey, SceneKey } from "#lib/groups.js";
   import {
     FIRST_LIMIT,
@@ -22,7 +27,7 @@
     STRIP_LIMIT,
     STRIP_MAX,
   } from "#lib/paging.js";
-  import { setError } from "#lib/stores/toast.svelte.js";
+  import { setError, setMessage } from "#lib/stores/toast.svelte.js";
 
   import CopyButton from "./CopyButton.svelte";
   import DeleteButton from "./DeleteButton.svelte";
@@ -50,7 +55,8 @@
     /** Only on the owner's page, where images can be moved between them. */
     folders?: Folder[];
     folder?: FolderFilter;
-    onMoved?: (from: number | null, to: number | null) => void;
+    /** The folder each moved image left, and where they all went. */
+    onMoved?: (from: (number | null)[], to: number | null) => void;
     /** Names ticked to move together; given only with folders. */
     selected?: SvelteSet<string>;
     /** Shown once nothing is left, including after the last tile moves or goes. */
@@ -69,15 +75,27 @@
   // While anything is ticked, a click on a picture ticks it instead of copying.
   const selecting = $derived((selected?.size ?? 0) > 0);
 
+  // One move request takes at most MOVE_MAX, so ticking stops there.
+  const full = () => (selected?.size ?? 0) >= MOVE_MAX;
+  const sayFull = () => setMessage(`一度に選べるのは${MOVE_MAX}枚までです`);
+
   function toggle(name: string) {
     if (!selected) return;
     if (selected.has(name)) selected.delete(name);
+    else if (full()) sayFull();
     else selected.add(name);
   }
 
-  /** Ticks every own image loaded so far. */
+  /** Ticks every own image loaded so far, up to MOVE_MAX. */
   export function selectAll() {
-    for (const f of items) if (f.isDeletable) selected?.add(f.name);
+    for (const f of items) {
+      if (!f.isDeletable || selected?.has(f.name)) continue;
+      if (full()) {
+        sayFull();
+        return;
+      }
+      selected?.add(f.name);
+    }
   }
 
   export function moveSelected() {
@@ -94,15 +112,22 @@
       selected?.clear();
   }
 
-  function moved(fileName: string, from: number | null, to: number | null) {
-    selected?.delete(fileName);
-    // Leaves a filtered view it no longer belongs in.
+  function moved(
+    moves: { name: string; folderId: number | null }[],
+    to: number | null,
+  ) {
+    const names = new Set(moves.map((m) => m.name));
+    for (const name of names) selected?.delete(name);
+    // Leaves a filtered view they no longer belong in.
     const stays =
       folder === undefined || (folder === "none" ? to === null : to === folder);
     items = stays
-      ? items.map((f) => (f.name === fileName ? { ...f, folderId: to } : f))
-      : items.filter((f) => f.name !== fileName);
-    onMoved?.(from, to);
+      ? items.map((f) => (names.has(f.name) ? { ...f, folderId: to } : f))
+      : items.filter((f) => !names.has(f.name));
+    onMoved?.(
+      moves.map((m) => m.folderId),
+      to,
+    );
   }
 
   // About the first screen on a desktop; the rest load lazily.

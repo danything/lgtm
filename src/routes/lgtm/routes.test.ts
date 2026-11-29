@@ -205,7 +205,7 @@ describe("folders", () => {
       (await call(move, { key: "u1", json: { fileNames: "x", folderId: 1 } }))
         .status,
     ).toBe(400);
-    // Ticking every tile loaded is the most at once; past that is no screen.
+    // The page stops ticking at MOVE_MAX, so more is not from it.
     expect(
       (
         await call(move, {

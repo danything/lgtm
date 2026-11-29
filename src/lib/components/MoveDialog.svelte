@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { invalidateAll } from "$app/navigation";
+
   import { postJson } from "#lib/api.js";
   import type { Folder } from "#lib/folders.js";
   import { setError, setMessage } from "#lib/stores/toast.svelte.js";
@@ -10,8 +12,8 @@
     onMoved,
   }: {
     folders: Folder[];
-    /** Called once per image that changed folder. */
-    onMoved: (fileName: string, from: number | null, to: number | null) => void;
+    /** The images that changed folder, with the folder each left. */
+    onMoved: (moves: Target[], to: number | null) => void;
   } = $props();
 
   let dialog: HTMLDialogElement | undefined = $state();
@@ -39,18 +41,24 @@
     }
     busy = true;
     try {
-      await postJson("/lgtm/move", {
+      const { moved } = await postJson<{ moved: number }>("/lgtm/move", {
         fileNames: going.map((t) => t.name),
         folderId: to,
       });
-      for (const t of going) onMoved(t.name, t.folderId, to);
+      dialog?.close();
+      if (moved !== going.length) {
+        // Which ones stayed is unknown here, so the page asks the server again.
+        setError(`${going.length}枚のうち${moved}枚しか移せませんでした`);
+        await invalidateAll();
+        return;
+      }
+      onMoved(going, to);
       const name = folders.find((f) => f.id === to)?.name ?? "未分類";
       setMessage(
-        targets.length > 1
-          ? `${targets.length}枚を「${name}」へ移しました`
+        going.length > 1
+          ? `${going.length}枚を「${name}」へ移しました`
           : `「${name}」へ移しました`,
       );
-      dialog?.close();
     } catch (e) {
       setError((e as Error).message);
     } finally {

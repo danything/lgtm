@@ -15,10 +15,13 @@
   // Counts follow moves here, without reloading the list being scrolled.
   let folders = $derived(data.folders);
 
-  function moved(from: number | null, to: number | null) {
+  function moved(from: (number | null)[], to: number | null) {
     folders = folders.map((f) => ({
       ...f,
-      images: f.images + (f.id === to ? 1 : 0) - (f.id === from ? 1 : 0),
+      images:
+        f.images +
+        (f.id === to ? from.length : 0) -
+        from.filter((id) => id === f.id).length,
     }));
   }
 </script>
