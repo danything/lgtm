@@ -10,8 +10,22 @@
   import { onWindowClick } from "#lib/outside-click.js";
   import { setError, setMessage } from "#lib/stores/toast.svelte.js";
 
-  let { folders, folder }: { folders: Folder[]; folder: FolderFilter } =
-    $props();
+  let {
+    folders,
+    folder,
+    selected = 0,
+    onSelectAll,
+    onMove,
+    onClear,
+  }: {
+    folders: Folder[];
+    folder: FolderFilter;
+    /** How many images are ticked; while any are, the bar acts on them. */
+    selected?: number;
+    onSelectAll?: () => void;
+    onMove?: () => void;
+    onClear?: () => void;
+  } = $props();
 
   const current = $derived(
     typeof folder === "number"
@@ -83,24 +97,42 @@
   }
 </script>
 
-<nav class="bar" aria-label="フォルダ">
-  <a class="chip" class:on={folder === undefined} href="/mine">すべて</a>
-  <a class="chip" class:on={folder === "none"} href="/mine?folder=none"
-    >未分類</a
-  >
-  {#each folders as f (f.id)}
-    <a class="chip" class:on={folder === f.id} href={`/mine?folder=${f.id}`}>
-      {f.name}<span class="count">{f.images}</span>
-    </a>
-  {/each}
-  {#if editing === "new"}
-    {@render form("フォルダの名前", "作る")}
+<!-- ヘッダーの下に貼り付いて残る。選んでいる間は、選んだ画像の操作に替わる -->
+<div class="sticky">
+  {#if selected > 0}
+    <div class="bar picking" role="toolbar" aria-label="選んだ画像">
+      <span class="picked" aria-live="polite">{selected}枚を選択中</span>
+      <button type="button" class="xs" onclick={onMove}>フォルダへ移す</button>
+      <button type="button" class="ghost xs" onclick={onSelectAll}>
+        表示中をすべて選ぶ
+      </button>
+      <button type="button" class="ghost xs" onclick={onClear}>やめる</button>
+    </div>
   {:else}
-    <button type="button" class="ghost xs" onclick={() => open("new")}>
-      ＋ フォルダ
-    </button>
+    <nav class="bar" aria-label="フォルダ">
+      <a class="chip" class:on={folder === undefined} href="/mine">すべて</a>
+      <a class="chip" class:on={folder === "none"} href="/mine?folder=none"
+        >未分類</a
+      >
+      {#each folders as f (f.id)}
+        <a
+          class="chip"
+          class:on={folder === f.id}
+          href={`/mine?folder=${f.id}`}
+        >
+          {f.name}<span class="count">{f.images}</span>
+        </a>
+      {/each}
+      {#if editing === "new"}
+        {@render form("フォルダの名前", "作る")}
+      {:else}
+        <button type="button" class="ghost xs" onclick={() => open("new")}>
+          ＋ フォルダ
+        </button>
+      {/if}
+    </nav>
   {/if}
-</nav>
+</div>
 
 {#if current}
   <div class="tools">
@@ -145,38 +177,81 @@
 {/snippet}
 
 <style>
-  /* 選んでいるフォルダは、ヘッダーのタブと同じく下線と主の色の太字 */
+  /*
+   * トップのグループの帯 (GroupBar) と同じ浮いた面。ヘッダーの下に少し空けて
+   * 貼り付く。左右は親の余白を戻してヘッダーの端にそろえる
+   */
+  .sticky {
+    position: sticky;
+    z-index: 30;
+    top: calc(var(--ui-header-bottom) + var(--ui-header-top) / 2);
+    margin-top: calc(var(--ui-header-top) / 2);
+    margin-inline: calc(var(--ui-header-inset) - var(--wrap-pad));
+    border-radius: var(--ui-header-radius);
+    background: var(--ui-float);
+    box-shadow: var(--ui-shadow-pop);
+    padding: 0 0.375rem;
+    transition:
+      background-color 240ms var(--ui-ease),
+      box-shadow 240ms var(--ui-ease);
+  }
+  /* 一番上では平らで、巻き始めに面と影が付く。選んでいる間は常に面を出す */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sticky:not(:has(.picking)) {
+        background-color: transparent;
+        box-shadow: none;
+        animation: ui-lift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 3rem;
+      }
+    }
+  }
+  /* 狭い画面では折り返さず横に流す */
   .bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-    padding-top: 0.75rem;
+    min-height: 2.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .bar > :global(*) {
+    flex: 0 0 auto;
+  }
+  .picked {
+    padding-inline: 0.5rem;
+    font-size: var(--ui-text-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* 押せる高さは 44px (2.75rem) */
   .chip {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    height: 2.25rem;
+    height: 2.75rem;
     border-radius: var(--ui-radius-full);
-    padding-inline: 0.75rem;
+    padding-inline: 0.875rem;
     color: var(--ui-fg);
     font-size: var(--ui-text-sm);
     text-decoration: none;
+    white-space: nowrap;
     transition: background-color var(--ui-duration) var(--ui-ease);
   }
   .chip:hover {
     background: var(--ui-hover-soft);
   }
+  /* 選んでいるフォルダは、ヘッダーのタブと同じく下線と主の色の太字 */
   .chip.on {
     color: var(--ui-primary-text);
     font-weight: 700;
   }
   .chip.on::after {
     position: absolute;
-    inset-inline: 0.75rem;
-    bottom: 0.2rem;
+    inset-inline: 0.875rem;
+    bottom: 0.3rem;
     height: 2px;
     border-radius: 1px;
     background: var(--pico-primary);
@@ -196,7 +271,7 @@
     gap: 0.375rem;
   }
   .tools {
-    padding-top: 0.25rem;
+    padding-top: 0.5rem;
   }
   input {
     width: 14rem;

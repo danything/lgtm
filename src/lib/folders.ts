@@ -7,6 +7,9 @@ export type Folder = { id: number; name: string; images: number };
 
 export const FOLDER_NAME_MAX = 40;
 
+/** More than anyone ticks on one page; bounds the work of one move request. */
+export const MOVE_MAX = 1000;
+
 export function parseFolder(value: string | null | undefined): FolderFilter {
   if (value === "none") return "none";
   const id = Number(value);

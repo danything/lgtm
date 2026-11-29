@@ -1,38 +1,64 @@
 <script lang="ts">
+  import { invalidateAll } from "$app/navigation";
+
   import { postJson } from "#lib/api.js";
   import type { Folder } from "#lib/folders.js";
   import { setError, setMessage } from "#lib/stores/toast.svelte.js";
+
+  type Target = { name: string; folderId: number | null };
 
   let {
     folders,
     onMoved,
   }: {
     folders: Folder[];
-    onMoved: (fileName: string, from: number | null, to: number | null) => void;
+    /** The images that changed folder, with the folder each left. */
+    onMoved: (moves: Target[], to: number | null) => void;
   } = $props();
 
   let dialog: HTMLDialogElement | undefined = $state();
-  let target = $state<{ name: string; folderId: number | null }>();
+  let targets = $state<Target[]>([]);
   let busy = $state(false);
 
-  export function open(file: { name: string; folderId: number | null }) {
-    target = file;
+  // Marked only when every image is already there.
+  const here = $derived.by(() => {
+    const first = targets[0]?.folderId;
+    return targets.length > 0 && targets.every((t) => t.folderId === first)
+      ? first
+      : undefined;
+  });
+
+  export function open(files: Target[]) {
+    targets = files;
     dialog?.showModal();
   }
 
   async function move(to: number | null) {
-    const file = target;
-    if (!file || to === file.folderId) {
+    const going = targets.filter((t) => t.folderId !== to);
+    if (going.length === 0) {
       dialog?.close();
       return;
     }
     busy = true;
     try {
-      await postJson("/lgtm/move", { fileNames: [file.name], folderId: to });
-      onMoved(file.name, file.folderId, to);
-      const name = folders.find((f) => f.id === to)?.name ?? "未分類";
-      setMessage(`「${name}」へ移しました`);
+      const { moved } = await postJson<{ moved: number }>("/lgtm/move", {
+        fileNames: going.map((t) => t.name),
+        folderId: to,
+      });
       dialog?.close();
+      if (moved !== going.length) {
+        // Which ones stayed is unknown here, so the page asks the server again.
+        setError(`${going.length}枚のうち${moved}枚しか移せませんでした`);
+        await invalidateAll();
+        return;
+      }
+      onMoved(going, to);
+      const name = folders.find((f) => f.id === to)?.name ?? "未分類";
+      setMessage(
+        going.length > 1
+          ? `${going.length}枚を「${name}」へ移しました`
+          : `「${name}」へ移しました`,
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -48,7 +74,11 @@
 
 <dialog bind:this={dialog} aria-labelledby="move-title">
   <div class="box">
-    <h2 id="move-title">フォルダへ移す</h2>
+    <h2 id="move-title">
+      {targets.length > 1
+        ? `${targets.length}枚をフォルダへ移す`
+        : "フォルダへ移す"}
+    </h2>
     {#if folders.length === 0}
       <p class="muted small">
         フォルダがまだありません。上の「＋ フォルダ」から作れます。
@@ -60,15 +90,13 @@
           <button
             type="button"
             class="ghost"
-            class:on={c.id === target?.folderId}
-            aria-current={c.id === target?.folderId}
+            class:on={c.id === here}
+            aria-current={c.id === here}
             disabled={busy}
             onclick={() => move(c.id)}
           >
             {c.name}
-            {#if c.id === target?.folderId}<span class="muted small"
-                >いまここ</span
-              >{/if}
+            {#if c.id === here}<span class="muted small">いまここ</span>{/if}
           </button>
         </li>
       {/each}

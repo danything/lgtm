@@ -10,10 +10,16 @@
 
 <script lang="ts">
   import { type Snippet, untrack } from "svelte";
+  import type { SvelteSet } from "svelte/reactivity";
 
   import { api } from "#lib/api.js";
   import { copyText, lgtmImgTag } from "#lib/clipboard.js";
-  import { type Folder, type FolderFilter, folderParam } from "#lib/folders.js";
+  import {
+    type Folder,
+    type FolderFilter,
+    folderParam,
+    MOVE_MAX,
+  } from "#lib/folders.js";
   import type { GroupKey, SceneKey } from "#lib/groups.js";
   import {
     FIRST_LIMIT,
@@ -21,7 +27,7 @@
     STRIP_LIMIT,
     STRIP_MAX,
   } from "#lib/paging.js";
-  import { setError } from "#lib/stores/toast.svelte.js";
+  import { setError, setMessage } from "#lib/stores/toast.svelte.js";
 
   import CopyButton from "./CopyButton.svelte";
   import DeleteButton from "./DeleteButton.svelte";
@@ -36,6 +42,7 @@
     folders,
     folder,
     onMoved,
+    selected,
     empty,
     group,
     scene,
@@ -48,7 +55,10 @@
     /** Only on the owner's page, where images can be moved between them. */
     folders?: Folder[];
     folder?: FolderFilter;
-    onMoved?: (from: number | null, to: number | null) => void;
+    /** The folder each moved image left, and where they all went. */
+    onMoved?: (from: (number | null)[], to: number | null) => void;
+    /** Names ticked to move together; given only with folders. */
+    selected?: SvelteSet<string>;
     /** Shown once nothing is left, including after the last tile moves or goes. */
     empty?: Snippet;
     /** Narrows the top page to one group. */
@@ -62,14 +72,62 @@
 
   let moveDialog: MoveDialog | undefined = $state();
 
-  function moved(fileName: string, from: number | null, to: number | null) {
-    // Leaves a filtered view it no longer belongs in.
+  // While anything is ticked, a click on a picture ticks it instead of copying.
+  const selecting = $derived((selected?.size ?? 0) > 0);
+
+  // One move request takes at most MOVE_MAX, so ticking stops there.
+  const full = () => (selected?.size ?? 0) >= MOVE_MAX;
+  const sayFull = () => setMessage(`一度に選べるのは${MOVE_MAX}枚までです`);
+
+  function toggle(name: string) {
+    if (!selected) return;
+    if (selected.has(name)) selected.delete(name);
+    else if (full()) sayFull();
+    else selected.add(name);
+  }
+
+  /** Ticks every own image loaded so far, up to MOVE_MAX. */
+  export function selectAll() {
+    for (const f of items) {
+      if (!f.isDeletable || selected?.has(f.name)) continue;
+      if (full()) {
+        sayFull();
+        return;
+      }
+      selected?.add(f.name);
+    }
+  }
+
+  export function moveSelected() {
+    moveDialog?.open(items.filter((f) => selected?.has(f.name)));
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    // A dialog's own Escape closes it; leave the ticks alone then.
+    if (
+      event.key === "Escape" &&
+      selecting &&
+      !document.querySelector("dialog[open]")
+    )
+      selected?.clear();
+  }
+
+  function moved(
+    moves: { name: string; folderId: number | null }[],
+    to: number | null,
+  ) {
+    const names = new Set(moves.map((m) => m.name));
+    for (const name of names) selected?.delete(name);
+    // Leaves a filtered view they no longer belong in.
     const stays =
       folder === undefined || (folder === "none" ? to === null : to === folder);
     items = stays
-      ? items.map((f) => (f.name === fileName ? { ...f, folderId: to } : f))
-      : items.filter((f) => f.name !== fileName);
-    onMoved?.(from, to);
+      ? items.map((f) => (names.has(f.name) ? { ...f, folderId: to } : f))
+      : items.filter((f) => !names.has(f.name));
+    onMoved?.(
+      moves.map((m) => m.folderId),
+      to,
+    );
   }
 
   // About the first screen on a desktop; the rest load lazily.
@@ -121,6 +179,7 @@
   }
 
   function removeItem(fileName: string) {
+    selected?.delete(fileName);
     items = items.filter((f) => f.name !== fileName);
   }
 
@@ -160,6 +219,8 @@
 
   $effect(() => {
     items = [...fileNameList];
+    // Another folder's list: ticks from the last one would move unseen images.
+    untrack(() => selected?.clear());
     generation += 1;
     isGetting = false;
     isDone = fileNameList.length < (strip ? STRIP_LIMIT : FIRST_LIMIT);
@@ -182,21 +243,30 @@
 {#if items.length === 0}
   {@render empty?.()}
 {/if}
+<svelte:window onkeydown={onKeydown} />
 <!-- overflow は切らない (端のタイルのホバーの拡大が欠ける) -->
-<div class="tiles" class:strip bind:this={tiles}>
+<div class="tiles" class:strip class:selecting bind:this={tiles}>
   {#each items as file, i (file.name)}
+    {@const canTick = !!selected && file.isDeletable}
+    {@const ticked = selected?.has(file.name) ?? false}
     <!-- The tile cannot be a <button>: the overlay buttons inside it would nest. -->
     <!-- --i staggers the entrance, restarting every 12 for appended pages. -->
     <div
       class="tile"
+      class:ticked
       style:--i={i % 12}
       style:aspect-ratio={strip ? `${file.width} / ${file.height}` : undefined}
     >
       <!-- The whole picture copies, the reason anyone is here. -->
       <button
         class="pic"
-        aria-label="画像タグをコピー"
-        onclick={() => copyTile(file.name)}
+        aria-label={selecting && canTick
+          ? ticked
+            ? "選ぶのをやめる"
+            : "選ぶ"
+          : "画像タグをコピー"}
+        onclick={() =>
+          selecting && canTick ? toggle(file.name) : copyTile(file.name)}
         type="button"
       >
         <!-- The size up front keeps tiles from jumping when the bytes arrive. -->
@@ -247,6 +317,34 @@
           {/key}
         </div>
       </div>
+      {#if canTick}
+        <!-- 左上の丸。押すとまとめて移す選びに入る -->
+        <button
+          type="button"
+          class="on-media check"
+          role="checkbox"
+          aria-checked={ticked}
+          aria-label="選ぶ"
+          title="選ぶ"
+          onclick={(e) => {
+            e.stopPropagation();
+            toggle(file.name);
+          }}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle class="ring" cx="12" cy="12" r="9" />
+            <path class="mark" d="m8 12.5 2.75 2.75L16 9.75" />
+          </svg>
+        </button>
+      {/if}
       <!-- One row; an armed delete grows leftwards from the right edge. -->
       <div class="acts">
         {#if file.isDeletable && folders}
@@ -257,7 +355,7 @@
             title="フォルダへ移す"
             onclick={(e) => {
               e.stopPropagation();
-              moveDialog?.open(file);
+              moveDialog?.open([file]);
             }}
           >
             <svg
@@ -538,6 +636,66 @@
     .tile:hover .badge {
       opacity: 1;
       scale: 1;
+    }
+  }
+
+  /* ---- まとめて移すための選び ---- */
+  /* 左上の丸。触れる画面では常に、マウスでは乗せたときと選んでいる間に見せる */
+  .check {
+    z-index: 1;
+    position: absolute;
+    top: 0.375rem;
+    left: 0.375rem;
+    transition: opacity var(--ui-duration) var(--ui-ease);
+  }
+  .check .ring {
+    fill: rgb(0 0 0 / 0.2);
+    stroke: var(--ui-on-media);
+    transition: fill var(--ui-duration) var(--ui-ease);
+  }
+  .check .mark {
+    stroke: var(--ui-on-media);
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 220ms var(--ui-ease-out);
+  }
+  .check[aria-checked="true"] .ring {
+    fill: var(--pico-primary);
+  }
+  .check[aria-checked="true"] .mark {
+    stroke-dashoffset: 0;
+  }
+  @media (hover: hover) {
+    .check {
+      opacity: 0;
+    }
+    .tile:is(:hover, :focus-within) .check,
+    .selecting .check {
+      opacity: 1;
+    }
+  }
+  /* 選んでいる間は、押すと選ぶだけ。コピーや移す・消すの印は隠す */
+  .selecting .acts,
+  .selecting .center {
+    display: none;
+  }
+  .selecting .pic {
+    cursor: default;
+  }
+  /* 選んだ画像は主の色の地の上で一回り縮む */
+  .tile.ticked {
+    background: color-mix(in srgb, var(--pico-primary) 35%, var(--ui-subtle));
+  }
+  .tile.ticked .pic img:global(.loaded) {
+    border-radius: var(--ui-radius);
+    scale: 0.88;
+  }
+  .pic img {
+    transition-property: opacity, transform, scale;
+  }
+  @media (hover: hover) {
+    .selecting .tile:hover .pic img:global(.loaded) {
+      transform: none;
     }
   }
 

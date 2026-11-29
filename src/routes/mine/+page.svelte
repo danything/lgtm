@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { SvelteSet } from "svelte/reactivity";
+
   import FolderBar from "#lib/components/FolderBar.svelte";
   import Gallery from "#lib/components/Gallery.svelte";
 
@@ -6,13 +8,20 @@
 
   let { data }: PageProps = $props();
 
+  // Ticked tiles, moved together from the bar.
+  const selected = new SvelteSet<string>();
+  let gallery: Gallery | undefined = $state();
+
   // Counts follow moves here, without reloading the list being scrolled.
   let folders = $derived(data.folders);
 
-  function moved(from: number | null, to: number | null) {
+  function moved(from: (number | null)[], to: number | null) {
     folders = folders.map((f) => ({
       ...f,
-      images: f.images + (f.id === to ? 1 : 0) - (f.id === from ? 1 : 0),
+      images:
+        f.images +
+        (f.id === to ? from.length : 0) -
+        from.filter((id) => id === f.id).length,
     }));
   }
 </script>
@@ -24,9 +33,18 @@
 </svelte:head>
 
 <div class="wrap">
-  <FolderBar {folders} folder={data.folder} />
+  <FolderBar
+    {folders}
+    folder={data.folder}
+    selected={selected.size}
+    onSelectAll={() => gallery?.selectAll()}
+    onMove={() => gallery?.moveSelected()}
+    onClear={() => selected.clear()}
+  />
   <!-- Gallery shows it, so moving or deleting the last tile still explains the space. -->
   <Gallery
+    bind:this={gallery}
+    {selected}
     fileNameList={data.images}
     userKey={data.wkey}
     find={true}
@@ -47,7 +65,7 @@
           <p class="next">
             {data.folder === "none"
               ? "どのフォルダにも入っていない画像がここに出ます。"
-              : "このフォルダを開いたまま画像を追加すると、ここに入ります。ほかの画像は、画像の右上のフォルダの印から移せます。"}
+              : "このフォルダを開いたまま画像を追加すると、ここに入ります。ほかの画像は、画像の右上のフォルダの印か、左上の丸で選んでまとめて移せます。"}
           </p>
         {/if}
       </div>
@@ -56,8 +74,15 @@
 </div>
 
 <style>
+  /* 帯 (FolderBar) も同じ幅だけ横にはみ出して塗る */
   .wrap {
-    padding-inline: 1rem;
+    --wrap-pad: 0.75rem;
+    padding-inline: var(--wrap-pad);
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      --wrap-pad: 1rem;
+    }
   }
   .empty {
     padding-block: 2rem;
