@@ -14,6 +14,7 @@ on:
       - "deploy/**"
 
 jobs:
+  # lint と型は check.yml が見る。ここは wasm とモデルが要るテストだけ
   test:
     runs-on: ubuntu-latest
     permissions:
@@ -23,8 +24,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun i --frozen-lockfile
-      - run: bun run lint
-      - run: bun run check
       # The model and the server's WebP reader, as scripts/build-wasm.sh puts
       # them, so infer.test.ts also runs CLIP (it skips without them). From the
       # build job's cache; this job only reads it.
