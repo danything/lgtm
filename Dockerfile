@@ -48,31 +48,21 @@ RUN git clone -q https://github.com/strukturag/libheif.git libheif \
 		-DWITH_AOM_DECODER=OFF -DWITH_AOM_ENCODER=OFF -DWITH_DAV1D=OFF >/dev/null \
 	&& make -s -C libheif/build -j"$(nproc)" heif >/dev/null
 COPY wasm/ /src/
-# @ts-nocheck keeps svelte-check out; the types are the hand-written .d.ts.
-# HEIF is its own module so only HEIC uploads download it.
+# @ts-nocheck (put first by --extern-pre-js) keeps svelte-check out; the types
+# are the hand-written .d.ts. HEIF is its own module so only HEIC uploads
+# download it.
 RUN mkdir /out \
-	&& LINK="-lembind -s EXPORT_ES6=1 -s MODULARIZE=1 -s ENVIRONMENT=worker -s ALLOW_MEMORY_GROWTH=1 -s MAXIMUM_MEMORY=4GB" \
-	&& em++ $FLAGS -std=c++17 $LINK \
-		-I libwebp/src -I giflib \
-		-o /out/lgtm-wasm.js \
-		/src/lgtm.cpp giflib/*.o \
+	&& COMMON="-lembind -s EXPORT_ES6=1 -s MODULARIZE=1 -s ALLOW_MEMORY_GROWTH=1 --extern-pre-js /src/ts-nocheck.js" \
+	&& WORKER="$COMMON -s ENVIRONMENT=worker -s MAXIMUM_MEMORY=4GB" \
+	&& WEBP="-I libwebp/src -I giflib /src/lgtm.cpp giflib/*.o \
 		libwebp/build/libwebp.a libwebp/build/libsharpyuv.a \
-		libwebp/build/libwebpmux.a libwebp/build/libwebpdemux.a \
-	&& em++ $FLAGS -std=c++17 \
-		-lembind -s EXPORT_ES6=1 -s MODULARIZE=1 -s ENVIRONMENT=node -s ALLOW_MEMORY_GROWTH=1 \
-		-I libwebp/src -I giflib \
-		-o /out/webp-node.js \
-		/src/lgtm.cpp giflib/*.o \
-		libwebp/build/libwebp.a libwebp/build/libsharpyuv.a \
-		libwebp/build/libwebpmux.a libwebp/build/libwebpdemux.a \
-	&& em++ -O3 -msimd128 -std=c++20 $LINK \
+		libwebp/build/libwebpmux.a libwebp/build/libwebpdemux.a" \
+	&& em++ $FLAGS -std=c++17 $WORKER -o /out/lgtm-wasm.js $WEBP \
+	&& em++ $FLAGS -std=c++17 $COMMON -s ENVIRONMENT=node -o /out/webp-node.js $WEBP \
+	&& em++ -O3 -msimd128 -std=c++20 $WORKER \
 		-I libheif/libheif/api -I libheif/build/libheif -I libheif/build \
 		-o /out/heif-wasm.js \
-		/src/heif.cpp libheif/build/libheif/libheif.a /tmp/prefix/lib/libde265.a \
-	&& for f in lgtm-wasm heif-wasm webp-node; do \
-		{ printf '// @ts-nocheck\n'; cat /out/$f.js; } > /out/$f.js.tmp \
-		&& mv /out/$f.js.tmp /out/$f.js || exit 1; \
-	done
+		/src/heif.cpp libheif/build/libheif/libheif.a /tmp/prefix/lib/libde265.a
 
 # The image tower of CLIP ViT-B/32 (8-bit) that groups the top page; the
 # revision is the one in src/lib/server/groups/clip.ts.
