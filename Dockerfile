@@ -52,7 +52,7 @@ COPY wasm/ /src/
 # are the hand-written .d.ts. HEIF is its own module so only HEIC uploads
 # download it.
 RUN mkdir /out \
-	&& COMMON="-lembind -s EXPORT_ES6=1 -s MODULARIZE=1 -s ALLOW_MEMORY_GROWTH=1 --extern-pre-js /src/ts-nocheck.js" \
+	&& COMMON="-lembind -s EXPORT_ES6=1 -s MODULARIZE=1 -s ALLOW_MEMORY_GROWTH=1 --extern-pre-js /src/ts-nocheck.txt" \
 	&& WORKER="$COMMON -s ENVIRONMENT=worker -s MAXIMUM_MEMORY=4GB" \
 	&& WEBP="-I libwebp/src -I giflib /src/lgtm.cpp giflib/*.o \
 		libwebp/build/libwebp.a libwebp/build/libsharpyuv.a \
