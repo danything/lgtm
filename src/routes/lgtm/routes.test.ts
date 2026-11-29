@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, unlinkSync } from "node:fs";
 
+import { MOVE_MAX } from "#lib/folders.js";
 import db from "#lib/server/db.js";
 import { useScratchDir, webpFile } from "#lib/server/testing.js";
 
@@ -203,6 +204,18 @@ describe("folders", () => {
     expect(
       (await call(move, { key: "u1", json: { fileNames: "x", folderId: 1 } }))
         .status,
+    ).toBe(400);
+    // Ticking every tile loaded is the most at once; past that is no screen.
+    expect(
+      (
+        await call(move, {
+          key: "u1",
+          json: {
+            fileNames: Array.from({ length: MOVE_MAX + 1 }, (_, i) => `${i}`),
+            folderId: null,
+          },
+        })
+      ).status,
     ).toBe(400);
     expect(
       (
