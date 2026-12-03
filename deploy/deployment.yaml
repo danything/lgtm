@@ -71,6 +71,15 @@ spec:
               port: 3000
             periodSeconds: 10
             failureThreshold: 6
+          # The server keeps a quantized CLIP ViT-B/32 ONNX session in a worker and
+          # builds an in-memory snapshot of stored embeddings during regrouping.
+          # Allow room for model inference and image decode bursts.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
           env:
             # The origin comes from the request rather than a fixed ORIGIN, so
             # that this works the same behind the gateway as it does locally.
