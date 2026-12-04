@@ -41,7 +41,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: lgtm
-          image: ghcr.io/danything/lgtm:c676a5361771d28af5ce7901f9d1905afe4fe262
+          image: ghcr.io/danything/lgtm:357c9a4c343e0343485cdd41693bd55df2c2807b
           ports:
             - containerPort: 3000
           # Endpoint removal and SIGTERM race each other. Sleeping first lets
