@@ -1,7 +1,7 @@
 # The browser's codecs: wasm/lgtm.cpp over libwebp and giflib, and wasm/heif.cpp
 # over libheif. libwebp's CMake under Emscripten finds SSE4.1 but not the SSE2 it
 # needs, so both are forced on (wasm SIMD). Sources are pinned.
-FROM emscripten/emsdk:7.0.2 AS wasm
+FROM emscripten/emsdk:7.0.3 AS wasm
 WORKDIR /tmp
 ENV FLAGS="-O3 -msimd128 -msse2 -msse4.1"
 # Libraries before wasm/ is copied, so an edit there only re-links.
