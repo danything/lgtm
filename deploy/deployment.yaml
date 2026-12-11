@@ -42,6 +42,17 @@ spec:
       containers:
         - name: lgtm
           image: ghcr.io/danything/lgtm:d12d3d415e9bd13795851f760209b59d1cc6dc2d
+          # Only the two PVCs and /tmp (emptyDir) are writable.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 3000
           # Endpoint removal and SIGTERM race each other. Sleeping first lets
@@ -116,7 +127,11 @@ spec:
               mountPath: /usr/src/app/images
             - name: lgtm-db
               mountPath: /usr/src/app/data
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: lgtm-images
           persistentVolumeClaim:
             claimName: lgtm-images
