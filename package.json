@@ -23,7 +23,7 @@
     "@typescript/native": "npm:typescript@7",
     "oxlint": "^1.98.0",
     "svelte": "^5.61.1",
-    "svelte-check": "^4.8.0",
+    "svelte-check": "^4.8.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.3"
   },
