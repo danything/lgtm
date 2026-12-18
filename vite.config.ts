@@ -55,11 +55,16 @@ function serverWorker(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     serverWorker(),
     sveltekit({
       adapter: adapter(),
+      // A compiler warning (a11y and the like) fails the build; dev only shows it.
+      onwarn(warning, handler) {
+        handler(warning);
+        if (command === "build") process.exitCode = 1;
+      },
       version: {
         // The commit, so every rollout has its own version.json.
         name: process.env.APP_VERSION || undefined,
@@ -77,4 +82,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ["bun:sqlite"],
   },
-});
+}));

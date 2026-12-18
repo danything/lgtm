@@ -48,7 +48,7 @@ RUN git clone -q https://github.com/strukturag/libheif.git libheif \
 		-DWITH_AOM_DECODER=OFF -DWITH_AOM_ENCODER=OFF -DWITH_DAV1D=OFF >/dev/null \
 	&& make -s -C libheif/build -j"$(nproc)" heif >/dev/null
 COPY wasm/ /src/
-# @ts-nocheck (put first by --extern-pre-js) keeps svelte-check out; the types
+# @ts-nocheck (put first by --extern-pre-js) keeps the type check out; the types
 # are the hand-written .d.ts. HEIF is its own module so only HEIC uploads
 # download it.
 RUN mkdir /out \

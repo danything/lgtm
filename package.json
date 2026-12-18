@@ -7,7 +7,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "bun ./build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --tsgo",
+    "check": "svelte-kit sync && bun scripts/typecheck.ts",
     "lint": "oxlint && bun fmt --check",
     "format": "oxlint --fix && bun fmt",
     "test": "bun test src"
@@ -24,7 +24,6 @@
     "@typescript/native": "npm:typescript@7.1.2",
     "oxlint": "^1.98.0",
     "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.4"
   },
