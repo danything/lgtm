@@ -1,20 +1,20 @@
-import { posix } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import adapter from "@sveltejs/adapter-bun";
 import { sveltekit } from "@sveltejs/kit/vite";
+import type { BunPlugin, OnLoadArgs } from "bun";
 import { defineConfig, type Plugin } from "vite";
 
 const CLIP_WORKER = 'new URL("./clip.worker.ts", import.meta.url)';
-const PLACEHOLDER = "__LGTM_CLIP_WORKER__";
 
 /**
- * Bundles clip.worker.ts into the server build as a chunk of its own and
- * points infer.ts at it. Vite does this for the browser's workers only; left
+ * Builds clip.worker.ts as a server entry of its own, clip.worker.js, which
+ * the executable embeds next to its own entry (below), so every chunk finds
+ * it at ./clip.worker.js. Vite does this for the browser's workers only; left
  * alone, the URL names a .ts file the build does not have.
  */
 function serverWorker(): Plugin {
-  let ref: string | undefined;
   return {
     name: "lgtm:server-worker",
     apply: "build",
@@ -23,7 +23,7 @@ function serverWorker(): Plugin {
       if (!id.endsWith("/src/lib/server/groups/infer.ts")) return;
       if (!code.includes(CLIP_WORKER))
         this.error(`infer.ts no longer says ${CLIP_WORKER}`);
-      ref = this.emitFile({
+      this.emitFile({
         type: "chunk",
         id: fileURLToPath(
           new URL("src/lib/server/groups/clip.worker.ts", import.meta.url),
@@ -32,34 +32,49 @@ function serverWorker(): Plugin {
       });
       // Within one line, so the lines still map without a new source map.
       return {
-        code: code.replace(
-          CLIP_WORKER,
-          `new URL("${PLACEHOLDER}", import.meta.url)`,
-        ),
-        map: null,
-      };
-    },
-    // Relative to the chunk that starts it. Vite's own file URLs start from
-    // the site's base path, which means nothing to a Worker.
-    renderChunk(code, chunk) {
-      if (!ref || !code.includes(PLACEHOLDER)) return;
-      const to = posix.relative(
-        posix.dirname(chunk.fileName),
-        this.getFileName(ref),
-      );
-      return {
-        code: code.replace(PLACEHOLDER, to.startsWith(".") ? to : `./${to}`),
+        code: code.replace(CLIP_WORKER, CLIP_WORKER.replace(".ts", ".js")),
         map: null,
       };
     },
   };
 }
 
+// Passed through to Bun.build, whose plugins the adapter's types leave out.
+const plugins: BunPlugin[] = [
+  {
+    name: "lgtm:clip-worker-entry",
+    setup({ config: { entrypoints } }) {
+      entrypoints.push(`${dirname(entrypoints[0]!)}/clip.worker.js`);
+    },
+  },
+  {
+    // onnxruntime's native build (and the libonnxruntime beside it) cannot be
+    // embedded, and the executable looks up no packages: its JS goes inside,
+    // the binding is read from node_modules in the working directory.
+    name: "lgtm:onnxruntime-binding",
+    setup(build) {
+      build.onLoad(
+        { filter: /onnxruntime-node\/dist\/binding\.js$/ },
+        async ({ path }: OnLoadArgs) => ({
+          loader: "js",
+          contents: (await Bun.file(path).text()).replace(
+            "require(`../bin/",
+            "require(`${process.cwd()}/node_modules/onnxruntime-node/bin/",
+          ),
+        }),
+      );
+    },
+  },
+];
+const buildOptions = { compile: { trim: true }, plugins };
+
 export default defineConfig(({ command }) => ({
   plugins: [
     serverWorker(),
     sveltekit({
-      adapter: adapter(),
+      // One executable, build/server, with the client's files and the CLIP
+      // worker inside and the Bun and Node APIs it does not use left out.
+      adapter: adapter({ buildOptions }),
       // A compiler warning (a11y and the like) fails the build; dev only shows it.
       onwarn(warning, handler) {
         handler(warning);

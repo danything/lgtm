@@ -65,35 +65,31 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # As the image's own user: a root-only model file once left grouping off.
-      # Through the bundled embed() and the worker it starts, so a build that
-      # leaves the worker out fails here.
-      - name: Run the grouping model in its worker
-        run: >-
-          docker run --rm -v "$PWD/tests/fixtures:/fixtures:ro" lgtm:ci -e "
-          const fs = require('fs');
-          const dir = '/usr/src/app/build/server/chunks';
-          const chunk = fs.readdirSync(dir).find((f) => f.endsWith('.js') &&
-            fs.readFileSync(dir + '/' + f, 'utf8').includes('clip.worker.js'));
-          const { embed } = await import(dir + '/' + chunk);
-          const e = await embed(fs.readFileSync('/fixtures/frames-96x64.webp'));
-          if (e.length !== 512) throw new Error('got ' + e.length);
-          process.exit(0)"
-
-      - name: Start the app
-        run: docker run -d --name app -p 3000:3000 lgtm:ci
-
       - uses: oven-sh/setup-bun@v2
 
       # The lockfile pins @playwright/test, so the browser matches it.
       - run: bun i --frozen-lockfile
 
+      # data/ from here, with an account signed in, for the grouping check.
+      - name: Start the app
+        run: |
+          mkdir -m 777 /tmp/data
+          DB_PATH=/tmp/data/lgtm.db bun tests/group-upload.ts seed
+          chmod 666 /tmp/data/lgtm.db
+          docker run -d --name app -p 3000:3000 -e ORIGIN=http://localhost:3000 \
+            -v /tmp/data:/usr/src/app/data lgtm:ci
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done'
+
+      # As the image's own user: a root-only model file once left grouping off.
+      # Through an upload and the worker it wakes, so a build that leaves the
+      # worker or onnxruntime out fails here.
+      - name: Group an upload with the model
+        run: bun tests/group-upload.ts
+
       - run: bunx playwright install --with-deps chromium
 
       - name: Convert images in the browser
-        run: |
-          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done'
-          bunx playwright test
+        run: bunx playwright test
 
       - name: App logs
         if: failure()

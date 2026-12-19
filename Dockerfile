@@ -75,29 +75,22 @@ ADD --checksum=sha256:583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9
 FROM scratch AS wasm-out
 COPY --from=wasm /out/ /
 
-FROM oven/bun:1.5.0-slim AS base
+FROM oven/bun:1.5.0-slim AS deps
 WORKDIR /usr/src/app
-EXPOSE 3000
-ENV BODY_SIZE_LIMIT=100M
-
-FROM base AS deps
 ENV NODE_ENV=production
 COPY package.json bun.lock ./
 RUN bun i --frozen-lockfile
 
-# What the server needs beside build/, kept apart from the source so a code
-# change does not rebuild it and the image reuses its layers (about 85 MB with
-# the model, which would otherwise be pushed and pulled again every release).
-# The runtime has no shell, so the PVC mount points are made here. Beside
-# them, the one package left unbundled: onnxruntime's native build (x64 only),
-# and the libstdc++ it links that distroless leaves out.
+# What the server needs beside its executable, kept apart from the source so a
+# code change does not rebuild it and the image reuses its layers (about 85 MB
+# with the model, which would otherwise be pushed and pulled again every
+# release). The runtime has no shell, so the PVC mount points are made here.
+# Beside them, onnxruntime's native build (x64 only), which cannot be embedded;
+# its JS is in the executable (vite.config.ts).
 FROM deps AS runtime-files
 COPY --from=wasm-out /webp-node.wasm /out/model/webp-node.wasm
-RUN mkdir -p /out/data /out/images /out/node_modules/onnxruntime-node/bin/napi-v6/linux /lib-extra \
-	&& cp -r node_modules/onnxruntime-common /out/node_modules/ \
-	&& cp -r node_modules/onnxruntime-node/package.json node_modules/onnxruntime-node/dist /out/node_modules/onnxruntime-node/ \
-	&& cp -r node_modules/onnxruntime-node/bin/napi-v6/linux/x64 /out/node_modules/onnxruntime-node/bin/napi-v6/linux/ \
-	&& cp -L /usr/lib/x86_64-linux-gnu/libstdc++.so.6 /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 /lib-extra/
+RUN mkdir -p /out/data /out/images /out/node_modules/onnxruntime-node/bin/napi-v6/linux \
+	&& cp -r node_modules/onnxruntime-node/bin/napi-v6/linux/x64 /out/node_modules/onnxruntime-node/bin/napi-v6/linux/
 
 FROM deps AS builder
 COPY . .
@@ -107,22 +100,18 @@ ARG APP_VERSION
 ENV APP_VERSION=$APP_VERSION
 RUN bun run build
 
-# Distroless. 1000:1000 is the slim image's bun user, which owns the PVCs.
-FROM oven/bun:1.5.0-distroless
+# One executable (`bun build --compile --trim`, the client's files inside) on
+# distroless with glibc and the libstdc++ onnxruntime links. 1000:1000 is the
+# slim image's bun user, which owns the PVCs.
+FROM gcr.io/distroless/cc-debian13:latest@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
 WORKDIR /usr/src/app
 EXPOSE 3000
-ENV BODY_SIZE_LIMIT=100M
 # onnxruntime's Linux build reports usage to Microsoft unless told not to.
-ENV ORT_DISABLE_TELEMETRY=1
+ENV BODY_SIZE_LIMIT=100M ORT_DISABLE_TELEMETRY=1
 USER 1000:1000
-# The layers that rarely change go first, so a release only adds the last two.
+# The layers that rarely change go first, so a release only adds the last one.
 # ADD from a URL leaves it 0600 and root's.
 COPY --from=model --chown=1000:1000 /vision.onnx ./model/vision.onnx
-COPY --from=runtime-files /lib-extra/ /usr/lib/x86_64-linux-gnu/
 COPY --from=runtime-files --chown=1000:1000 /out/ ./
-# Everything else the server needs is bundled into build/.
-COPY --from=builder --chown=1000:1000 /usr/src/app/package.json ./package.json
-COPY --from=builder --chown=1000:1000 /usr/src/app/build ./build
-# The base image's entrypoint too; CMD is only the arguments.
-ENTRYPOINT ["/usr/local/bin/bun"]
-CMD ["./build"]
+COPY --from=builder /usr/src/app/build/server /usr/local/bin/lgtm
+ENTRYPOINT ["/usr/local/bin/lgtm"]
