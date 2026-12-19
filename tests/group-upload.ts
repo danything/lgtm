@@ -39,6 +39,7 @@ const [name] = ((await up.json()) as { files: string[] }).files;
 for (const until = Date.now() + 60_000; Date.now() < until;) {
   for (const { key } of GROUPS) {
     const r = await fetch(`${BASE_URL}/lgtm/images?group=${key}`);
+    if (!r.ok) throw new Error(`images: ${r.status}`);
     if (((await r.json()) as { name: string }[]).some((i) => i.name === name)) {
       console.log(`grouped as ${key}`);
       process.exit(0);

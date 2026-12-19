@@ -50,18 +50,21 @@ const plugins: BunPlugin[] = [
   {
     // onnxruntime's native build (and the libonnxruntime beside it) cannot be
     // embedded, and the executable looks up no packages: its JS goes inside,
-    // the binding is read from node_modules in the working directory.
+    // the binding is read from node_modules in the working directory, as model/ is.
     name: "lgtm:onnxruntime-binding",
     setup(build) {
       build.onLoad(
         { filter: /onnxruntime-node\/dist\/binding\.js$/ },
-        async ({ path }: OnLoadArgs) => ({
-          loader: "js",
-          contents: (await Bun.file(path).text()).replace(
+        async ({ path }: OnLoadArgs) => {
+          const js = await Bun.file(path).text();
+          const contents = js.replace(
             "require(`../bin/",
             "require(`${process.cwd()}/node_modules/onnxruntime-node/bin/",
-          ),
-        }),
+          );
+          if (contents === js)
+            throw new Error(`${path} no longer says ../bin/`);
+          return { loader: "js", contents };
+        },
       );
     },
   },
