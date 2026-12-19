@@ -75,7 +75,7 @@ ADD --checksum=sha256:583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9
 FROM scratch AS wasm-out
 COPY --from=wasm /out/ /
 
-FROM oven/bun:1.4.5-slim AS base
+FROM oven/bun:1.5.0-slim AS base
 WORKDIR /usr/src/app
 EXPOSE 3000
 ENV BODY_SIZE_LIMIT=100M
@@ -108,7 +108,7 @@ ENV APP_VERSION=$APP_VERSION
 RUN bun run build
 
 # Distroless. 1000:1000 is the slim image's bun user, which owns the PVCs.
-FROM oven/bun:1.4.5-distroless
+FROM oven/bun:1.5.0-distroless
 WORKDIR /usr/src/app
 EXPOSE 3000
 ENV BODY_SIZE_LIMIT=100M
