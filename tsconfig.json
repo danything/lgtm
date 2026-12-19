@@ -1,12 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  // bun check (package.json の check) が .svelte を TS に変換して検査するため。変換は --runExternalCode で動く
+  // .svelte は bun check --runExternalCode がこれで TS にして見る
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
-  "compilerOptions": {
-    "rewriteRelativeImportExtensions": true,
-    "sourceMap": true,
-    "strict": true,
-    "types": ["bun", "$app/types"]
-  },
   "include": ["src", "vite.config.ts"]
 }
