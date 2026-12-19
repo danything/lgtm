@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
-  // tsc (scripts/typecheck.ts) が .svelte を TS に変換して検査するため
+  // bun check (package.json の check) が .svelte を TS に変換して検査するため。変換は --runExternalCode で動く
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     "rewriteRelativeImportExtensions": true,
