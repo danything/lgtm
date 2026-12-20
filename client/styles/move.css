@@ -1,0 +1,72 @@
+/* From src/lib/components/MoveDialog.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="move"]) to ([data-c]:not([data-c="move"])) {
+  dialog:not(._):where(:scope),
+  :where(:scope) dialog:not(._) {
+    --pico-modal-overlay-background-color: var(--ui-backdrop);
+    --pico-modal-overlay-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  dialog[open]:not(._):where(:scope),
+  :where(:scope) dialog[open]:not(._) {
+    animation: ui-fade 200ms var(--ui-ease) both;
+  }
+  dialog[open]:not(._):where(:scope) .box:not(._),
+  :where(:scope) dialog[open]:not(._) .box:not(._) {
+    animation: ui-pop 280ms var(--ui-ease-out) both;
+  }
+  .box:not(._):where(:scope),
+  :where(:scope) .box:not(._) {
+    z-index: 1;
+    position: relative;
+    width: min(22rem, 92vw);
+    max-height: 80vh;
+    overflow-y: auto;
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-pop);
+    padding: 1rem;
+  }
+  h2:not(._):where(:scope),
+  :where(:scope) h2:not(._) {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+  ul:not(._):where(:scope),
+  :where(:scope) ul:not(._) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li:not(._):where(:scope),
+  :where(:scope) li:not(._) {
+    list-style: none;
+  }
+  li:not(._):where(:scope) button:not(._),
+  :where(:scope) li:not(._) button:not(._) {
+    justify-content: space-between;
+    width: 100%;
+    font-weight: 400;
+  }
+  li:not(._):where(:scope) button.on:not(._),
+  :where(:scope) li:not(._) button.on:not(._) {
+    color: var(--ui-primary-text);
+    font-weight: 700;
+  }
+  /* 箱の外のクリックで閉じる、全面の透明なボタン */
+  .back:not(._):where(:scope),
+  :where(:scope) .back:not(._) {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+  .back:not(._):where(:scope) button:not(._),
+  :where(:scope) .back:not(._) button:not(._) {
+    --pico-background-color: transparent;
+    --pico-box-shadow: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    color: transparent;
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,89 @@
+@inherits RazorSlice<AdminModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => Model.Layout;
+}
+<div class="page" data-c="admin" data-admin>
+    <div class="counts">
+        <div class="count item"><div class="lab">画像</div><div class="val">@Pages.Number(Model.Lgtm.Images)</div></div>
+        <div class="count item"><div class="lab">アップロードした人</div><div class="val">@Pages.Number(Model.Lgtm.Owners)</div></div>
+        <div class="count item"><div class="lab">GitHubアカウント</div><div class="val">@Pages.Number(Model.Lgtm.GithubUsers)</div></div>
+    </div>
+
+    <h2 class="heading">ユーザー別</h2>
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th scope="col">GitHub</th><th scope="col">key</th><th scope="col">画像</th><th scope="col">最終</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.Lgtm.Uploaders)
+                {
+                    <tr><td>@(row.Login ?? "-")</td><td class="mono muted">@(row.UserKey)…</td><td>@Pages.Number(row.Images)</td><td>@Pages.JstDateTime(row.Latest)</td></tr>
+                }
+                @if (Model.Lgtm.Uploaders.Count == 0)
+                {
+                    <tr><td colspan="4">まだ画像がありません</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="heading">日別 (直近30日)</h2>
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th scope="col">日付</th><th scope="col">画像</th></tr></thead>
+            <tbody>
+                @foreach (var day in Model.Lgtm.Days)
+                {
+                    <tr><td>@day.Date</td><td>@Pages.Number(day.Images)</td></tr>
+                }
+                @if (Model.Lgtm.Days.Count == 0)
+                {
+                    <tr><td colspan="2">まだ画像がありません</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="heading">ユーザーと権限</h2>
+    <div class="scroll-x">
+        <table>
+            <thead><tr><th scope="col">GitHub</th><th scope="col">key</th><th scope="col">画像</th><th scope="col">管理者</th><th scope="col"></th></tr></thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr data-user="@user.UserKey" data-images="@user.Images">
+                        <td>@(user.Login ?? "-")</td>
+                        <td class="mono muted">@(user.UserKey[..Math.Min(8, user.UserKey.Length)])…</td>
+                        <td>@Pages.Number(user.Images)</td>
+                        <td>
+                            @if (user.Fixed)
+                            {
+                                @* Named in the environment, so the app has no say in it *@
+                                <span class="tag">環境変数</span>
+                            }
+                            else if (user.Login is not null)
+                            {
+                                <button type="button" class="xs @(user.Admin ? "outline danger" : "")" data-admin-set="@(user.Admin ? "false" : "true")">@(user.Admin ? "解除" : "付与")</button>
+                            }
+                            else
+                            {
+                                @* An owner from before GitHub sign-in *@
+                                <span class="tag">ログインなし</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!user.Fixed)
+                            {
+                                <button type="button" class="xs danger outline" data-admin-delete>削除</button>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Users.Count == 0)
+                {
+                    <tr><td colspan="5">まだユーザーがいません</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

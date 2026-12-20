@@ -1,0 +1,59 @@
+/* From src/lib/components/Toast.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="toast"]) to ([data-c]:not([data-c="toast"])) {
+  /*
+ * 通知は操作の層 (面と影のカプセル。縁は付けない)。字は本文の色で、状態の色は使わない。
+ * 画面の下の真ん中に積む。消えるときは透明にするだけで、場所は動かさない
+ */
+  .toast:not(._):where(:scope),
+  :where(:scope) .toast:not(._) {
+    display: flex;
+    z-index: 60;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 1rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+    pointer-events: none;
+    transition:
+      opacity 240ms var(--ui-ease),
+      translate 240ms var(--ui-ease);
+  }
+  /* 消えるときは少し沈みながら薄くなる */
+  .hide:not(._):where(:scope),
+  :where(:scope) .hide:not(._) {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+  .msg:not(._):where(:scope),
+  :where(:scope) .msg:not(._) {
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-pop);
+    box-shadow: var(--ui-shadow-pop);
+    padding: 0.625rem 1.125rem;
+    color: var(--ui-fg);
+    font-size: var(--ui-text-sm);
+    font-weight: 700;
+    /* 下からふわっと浮かんで出る */
+    animation: ui-rise 320ms var(--ui-ease-out) both;
+  }
+  /* 失敗は赤い印で分ける (字の色は変えない)。長い文は折り返す */
+  .msg.error:not(._):where(:scope),
+  :where(:scope) .msg.error:not(._) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: min(36rem, 100%);
+    border-radius: var(--ui-radius-lg);
+  }
+  .msg.error:not(._):where(:scope)::before,
+  :where(:scope) .msg.error:not(._)::before {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ui-err);
+    content: "";
+  }
+}

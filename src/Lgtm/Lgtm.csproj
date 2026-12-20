@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Native AOT; the build runs the AOT and trim analysis too, and its warnings fail it -->
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Workstation GC: a small server, so no heap per core -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <!-- A smaller executable (publish only, as yosegaki and koukan). Stack frames are addresses only -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="RazorSlices" Version="0.12.2" />
+  </ItemGroup>
+  <!-- libwebp (the Dockerfile builds it) goes into the executable; tests load libwebp.so -->
+  <ItemGroup Condition="'$(WebPLib)' != ''">
+    <DirectPInvoke Include="webp" />
+    <NativeLibrary Include="$(WebPLib)" />
+  </ItemGroup>
+  <!-- The groups and tags (scripts/ writes them) and the LGTM mark, read by name -->
+  <ItemGroup>
+    <EmbeddedResource Include="Groups/*.json;Groups/lgtm.webp" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lgtm.Tests" />
+  </ItemGroup>
+</Project>

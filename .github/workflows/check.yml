@@ -17,7 +17,7 @@ concurrency:
 permissions:
   contents: read
 
-# lint と型の確かめ。ビルドとブラウザでの変換は docker-build-check.yml(wasm は Dockerfile の中で作るので、ここではビルドしない)
+# 画面の TS の lint・型・単体テスト。.NET のテスト・ビルドとブラウザでの変換は docker-build-check.yml
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -27,3 +27,4 @@ jobs:
       - run: bun i --frozen-lockfile
       - run: bun run lint
       - run: bun run check
+      - run: bun run test

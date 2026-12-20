@@ -1,0 +1,20 @@
+/* The one stylesheet: app.css, the Blades parts only some pages use, then each
+   part's own rules (styles/, scoped to its data-c="..." with @scope). */
+@import "./app.css";
+@import "@sveti/blades/components/modal";
+@import "@sveti/blades/content/table";
+@import "./styles/layout.css";
+@import "./styles/sign-in.css";
+@import "./styles/theme.css";
+@import "./styles/search.css";
+@import "./styles/upload.css";
+@import "./styles/toast.css";
+@import "./styles/alert.css";
+@import "./styles/group-bar.css";
+@import "./styles/top.css";
+@import "./styles/gallery.css";
+@import "./styles/delete.css";
+@import "./styles/folder-bar.css";
+@import "./styles/move.css";
+@import "./styles/mine.css";
+@import "./styles/admin.css";

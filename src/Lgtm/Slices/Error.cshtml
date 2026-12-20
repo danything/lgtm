@@ -1,0 +1,7 @@
+@inherits RazorSlice<ErrorModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => Model.Layout;
+}
+<h1>@Model.Status</h1>
+<p>@Model.Message</p>

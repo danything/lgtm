@@ -1,17 +1,15 @@
 services:
   lgtm:
-    build:
-      target: base
+    build: .
     volumes:
-      - .:/usr/src/app
-    command: dev
+      - ./data:/usr/src/app/data
+      - ./images:/usr/src/app/images
     networks:
       - docker_default
       - default
     environment:
       - PROTOCOL_HEADER=x-forwarded-proto
       - HOST_HEADER=x-forwarded-host
-      - HASH=
       - GITHUB_CLIENT_ID=
       - GITHUB_CLIENT_SECRET=
       - ADMIN_GH_LOGINS=

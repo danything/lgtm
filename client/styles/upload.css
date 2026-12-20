@@ -1,0 +1,87 @@
+/* From src/lib/components/Upload.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="upload"]) to ([data-c]:not([data-c="upload"])) {
+  /* ボタンから開くので、入力欄そのものは出さない */
+  input:not(._):where(:scope),
+  :where(:scope) input:not(._) {
+    display: none;
+  }
+  svg:not(._):where(:scope),
+  :where(:scope) svg:not(._) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  /*
+   * 狭い画面ではほかのアイコンと同じ 2.5rem の円。＋の印だけ、作っている
+   * あいだは数字だけにして幅を変えない。名前は読み上げに残す
+   */
+  @media (max-width: 559.98px) {
+    button:not(._):where(:scope),
+    :where(:scope) button:not(._) {
+      width: var(--ui-btn-h);
+      padding: 0;
+    }
+  }
+  @media (max-width: 559.98px) {
+    .label:not(._):where(:scope),
+    :where(:scope) .label:not(._) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 559.98px) {
+    .spin:not(._):where(:scope),
+    :where(:scope) .spin:not(._) {
+      display: none;
+    }
+  }
+  @media (max-width: 559.98px) {
+    button:not(._):where(:scope) .pct:not(._),
+    :where(:scope) button:not(._) .pct:not(._) {
+      min-width: 0;
+      font-size: var(--ui-text-xs);
+    }
+  }
+  /* 数字でボタンの幅が揺れないよう、等幅で "100%" の幅を取っておく */
+  .pct:not(._):where(:scope),
+  :where(:scope) .pct:not(._) {
+    min-width: 4ch;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .veil:not(._):where(:scope),
+  :where(:scope) .veil:not(._) {
+    pointer-events: none;
+    z-index: 50;
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--ui-bg) 80%, transparent);
+    padding: 0.75rem;
+    animation: ui-fade 160ms var(--ui-ease) both;
+  }
+  .frame:not(._):where(:scope),
+  :where(:scope) .frame:not(._) {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border: 2px dashed var(--pico-primary);
+    border-radius: 1.25rem;
+    color: var(--ui-fg);
+    font-size: 1.5rem;
+    font-weight: 700;
+    /* 広がって出て、落としてよいことを脈打って示す */
+    animation:
+      ui-pop 280ms var(--ui-ease-out) both,
+      frame-breathe 1.4s ease-in-out 280ms infinite;
+  }
+}
+
+@keyframes frame-breathe {
+  50% {
+    border-color: color-mix(in srgb, var(--pico-primary) 45%, transparent);
+  }
+}

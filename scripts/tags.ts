@@ -1,4 +1,4 @@
-// Writes src/lib/server/groups/tags.json: each tag's prompts (tag-vocabulary.ts)
+// Writes src/Lgtm/Groups/tags.json: each tag's prompts (tag-vocabulary.ts)
 // through CLIP's text tower, averaged. Pictures are tagged from their stored
 // image embeddings, so rerun this after changing the vocabulary; the next
 // start tags every picture again.
@@ -8,7 +8,7 @@ import {
   CLIPTextModelWithProjection,
 } from "@huggingface/transformers";
 
-import { MODEL } from "../src/lib/server/groups/clip";
+import { MODEL } from "./model";
 import { STRICT, TAGS } from "./tag-vocabulary";
 
 const tokenizer = await AutoTokenizer.from_pretrained(MODEL.repo);
@@ -48,7 +48,7 @@ for (const [t, [word, , prompts]] of TAGS.entries()) {
 }
 
 await Bun.write(
-  new URL("../src/lib/server/groups/tags.json", import.meta.url),
+  new URL("../src/Lgtm/Groups/tags.json", import.meta.url),
   JSON.stringify({
     words: TAGS.map(([word, also]) => [word, ...also]),
     strict: TAGS.flatMap(([word], t) => (STRICT.has(word) ? [t] : [])),

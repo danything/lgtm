@@ -1,3 +1,12 @@
+# Browser codecs (wasm), the page's script (Bun), the server (.NET Native AOT)
+# and the CLIP model, into one chiseled image.
+#
+#   docker build -t lgtm .
+#   docker build --target test .     # the .NET tests, CLIP included
+
+ARG SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:dcff5b9a2df3503e29e1c906b9ae75644083efc2d4ee723070320a59c7d153f9
+ARG RUNTIME_IMAGE=mcr.microsoft.com/dotnet/runtime-deps:11.0.1-resolute-chiseled@sha256:35afbb04b2c3bef1648e794eec329de7124c1bc492fcfd3e600dbd704e5e8f90
+
 # The browser's codecs: wasm/lgtm.cpp over libwebp and giflib, and wasm/heif.cpp
 # over libheif. libwebp's CMake under Emscripten finds SSE4.1 but not the SSE2 it
 # needs, so both are forced on (wasm SIMD). Sources are pinned.
@@ -58,60 +67,107 @@ RUN mkdir /out \
 		libwebp/build/libwebp.a libwebp/build/libsharpyuv.a \
 		libwebp/build/libwebpmux.a libwebp/build/libwebpdemux.a" \
 	&& em++ $FLAGS -std=c++17 $WORKER -o /out/lgtm-wasm.js $WEBP \
-	&& em++ $FLAGS -std=c++17 $COMMON -s ENVIRONMENT=node -o /out/webp-node.js $WEBP \
 	&& em++ -O3 -msimd128 -std=c++20 $WORKER \
 		-I libheif/libheif/api -I libheif/build/libheif -I libheif/build \
 		-o /out/heif-wasm.js \
 		/src/heif.cpp libheif/build/libheif/libheif.a /tmp/prefix/lib/libde265.a
 
-# The image tower of CLIP ViT-B/32 (8-bit) that groups the top page; the
-# revision is the one in src/lib/server/groups/clip.ts.
+# Only the wasm and its loaders, for `--target wasm-out --output ...` (scripts/build-wasm.sh).
+FROM scratch AS wasm-out
+COPY --from=wasm /out/ /
+
+# The page's script and styles: checked (lint, format, types, unit tests),
+# then bundled and minified. Bun is only here, not in the image.
+FROM oven/bun:1.5.0-slim AS client
+WORKDIR /src
+COPY package.json bun.lock ./
+RUN bun i --frozen-lockfile
+COPY tsconfig.json bunfig.toml ./
+COPY client/ client/
+COPY src/Lgtm/Groups/lgtm.webp src/Lgtm/Groups/
+# Checked before the generated wasm loaders are beside it (they have .d.ts).
+RUN bun run lint && bun run check && bun run test
+COPY --from=wasm-out / client/lgtm/vendor/
+RUN bun run build
+
+
+# The image tower of CLIP ViT-B/32 (8-bit); the revision is the one in Groups/Clip.cs.
 FROM scratch AS model
 ADD --checksum=sha256:583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299 \
 	https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model_quantized.onnx \
 	/vision.onnx
 
-# Only the wasm and its loaders, for `--target wasm-out --output ...`.
-FROM scratch AS wasm-out
-COPY --from=wasm /out/ /
+# libwebp v1.6.0, as in the wasm stage, for reading stored WebPs on the server:
+# libwebp.a goes into the executable, libwebp.so is for the tests. Its SSE4.1
+# and AVX2 code is picked at run time, as its CMake build does.
+FROM ${SDK_IMAGE} AS libwebp
+WORKDIR /tmp
+RUN git clone -q https://github.com/webmproject/libwebp.git w \
+	&& git -C w checkout -q 4fa21912338357f89e4fd51cf2368325b59e9bd9 \
+	&& cd w && mkdir /o /libwebp && for f in src/dec/*.c src/demux/*.c src/dsp/*.c src/utils/*.c sharpyuv/*.c; do \
+		case "$f" in *_sse41.c) x=-msse4.1 ;; *_avx2.c) x=-mavx2 ;; *) x= ;; esac; \
+		gcc -c -O2 -fPIC -DWEBP_HAVE_SSE41 -DWEBP_HAVE_AVX2 $x -I. -o "/o/$(echo "$f" | tr / _).o" "$f" || exit 1; \
+	done \
+	&& ar rcs /libwebp/libwebp.a /o/*.o && gcc -shared -o /libwebp/libwebp.so /o/*.o -lm \
+	&& cp COPYING PATENTS /libwebp/
 
-FROM oven/bun:1.5.0-slim AS deps
-WORKDIR /usr/src/app
-ENV NODE_ENV=production
-COPY package.json bun.lock ./
-RUN bun i --frozen-lockfile
+FROM ${SDK_IMAGE} AS test
+COPY --from=libwebp /libwebp/libwebp.so /usr/local/lib/
+COPY --from=model /vision.onnx /model/vision.onnx
+ENV LD_LIBRARY_PATH=/usr/local/lib MODEL_DIR=/model ORT_DISABLE_TELEMETRY=1
+WORKDIR /src
+COPY global.json Directory.Build.props ./
+COPY src/Lgtm/Lgtm.csproj src/Lgtm/
+COPY tests/Lgtm.Tests/Lgtm.Tests.csproj tests/Lgtm.Tests/
+RUN dotnet restore tests/Lgtm.Tests
+COPY src/ src/
+COPY tests/ tests/
+RUN dotnet run --project tests/Lgtm.Tests
 
-# What the server needs beside its executable, kept apart from the source so a
-# code change does not rebuild it and the image reuses its layers (about 85 MB
-# with the model, which would otherwise be pushed and pulled again every
-# release). The runtime has no shell, so the PVC mount points are made here.
-# Beside them, onnxruntime's native build (x64 only), which cannot be embedded;
-# its JS is in the executable (vite.config.ts).
-FROM deps AS runtime-files
-COPY --from=wasm-out /webp-node.wasm /out/model/webp-node.wasm
-RUN mkdir -p /out/data /out/images /out/node_modules/onnxruntime-node/bin/napi-v6/linux \
-	&& cp -r node_modules/onnxruntime-node/bin/napi-v6/linux/x64 /out/node_modules/onnxruntime-node/bin/napi-v6/linux/
+# AOT builds for the CPU it runs on; onnxruntime's and libwebp's builds here are x64.
+FROM ${SDK_IMAGE} AS build
+ARG TARGETARCH
+RUN [ "${TARGETARCH:-amd64}" = amd64 ] || { echo "x64 only: $TARGETARCH" >&2; exit 1; }
+WORKDIR /src
+COPY global.json Directory.Build.props ./
+COPY src/Lgtm/Lgtm.csproj src/Lgtm/
+RUN dotnet restore src/Lgtm/Lgtm.csproj -r linux-x64
+COPY --from=libwebp /libwebp /libwebp
+COPY src/ src/
+RUN dotnet publish src/Lgtm/Lgtm.csproj -c Release --no-restore -r linux-x64 \
+		-p:WebPLib=/libwebp/libwebp.a -p:CopyOutputSymbolsToPublishDirectory=false -o /publish \
+	&& mkdir -p /out/app /out/runtime /out/data /out/images \
+	&& cp /publish/Lgtm /out/app/ && cp /publish/libonnxruntime.so /publish/libe_sqlite3.so /out/runtime/
+# Licenses of what the executable and the runtime libraries hold (licenses/<name>/):
+# .NET's, each NuGet package's nuspec and bundled texts, libwebp's.
+RUN mkdir -p /out/licenses/dotnet/runtime /out/licenses/libwebp \
+	&& cp /usr/share/dotnet/LICENSE.txt /usr/share/dotnet/ThirdPartyNotices.txt /out/licenses/dotnet/runtime/ \
+	&& cp /libwebp/COPYING /libwebp/PATENTS /out/licenses/libwebp/ \
+	&& cd /root/.nuget/packages && for d in */*/; do \
+		p="/out/licenses/dotnet/${d%%/*}" && mkdir -p "$p" && cp "$d"*.nuspec "$p/" \
+		&& find "$d" -maxdepth 1 -type f \( -iname 'license*' -o -iname '*notice*' \) -exec cp -t "$p/" {} + || exit 1; \
+	done
+ADD --chmod=644 --checksum=sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/v3.0.5/LICENSE.TXT /out/licenses/dotnet/sqlitepclraw/
+ADD --chmod=644 --checksum=sha256:5a1ab2f670f86dd2f8d42e40a8459cc278ca6d5225a7e2a5fa3ea0184396a6d9 https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/v3.0.5/NOTICE.TXT /out/licenses/dotnet/sqlitepclraw/
 
-FROM deps AS builder
-COPY . .
-COPY --from=wasm-out / src/lib/lgtm/vendor/
-# After the source copy, so it cannot bust the dependency layers.
-ARG APP_VERSION
-ENV APP_VERSION=$APP_VERSION
-RUN bun run build
-
-# One executable (`bun build --compile --trim`, the client's files inside) on
-# distroless with glibc and the libstdc++ onnxruntime links. 1000:1000 is the
-# slim image's bun user, which owns the PVCs.
-FROM gcr.io/distroless/cc-debian13:latest@sha256:d3060f1f46d2e4b2e11b5dfc1244df4402ec9f3e3cc2ecca5eae6bd1ee76890a
+# chiseled: no shell or package manager, but the glibc and libstdc++ onnxruntime
+# links. 1000:1000 is the Bun image's user, which owns the PVCs.
+FROM ${RUNTIME_IMAGE}
 WORKDIR /usr/src/app
 EXPOSE 3000
-# onnxruntime's Linux build reports usage to Microsoft unless told not to.
-ENV BODY_SIZE_LIMIT=100M ORT_DISABLE_TELEMETRY=1
-USER 1000:1000
-# The layers that rarely change go first, so a release only adds the last one.
-# ADD from a URL leaves it 0600 and root's.
+# PORT decides; the base image's ASPNETCORE_HTTP_PORTS would warn at every start.
+ENV ORT_DISABLE_TELEMETRY=1 ASPNETCORE_HTTP_PORTS= BODY_SIZE_LIMIT=100M
+# The layers that rarely change go first, so a release only adds the last ones.
 COPY --from=model --chown=1000:1000 /vision.onnx ./model/vision.onnx
-COPY --from=runtime-files --chown=1000:1000 /out/ ./
-COPY --from=builder /usr/src/app/build/server /usr/local/bin/lgtm
-ENTRYPOINT ["/usr/local/bin/lgtm"]
+COPY --from=build /out/runtime/ ./
+COPY --from=build --chown=1000:1000 /out/data ./data
+COPY --from=build --chown=1000:1000 /out/images ./images
+COPY --from=build /out/licenses ./licenses
+COPY static/ ./static/
+COPY LICENSE ./licenses/lgtm/
+ARG APP_VERSION
+ENV APP_VERSION=$APP_VERSION
+COPY --from=client /src/build/client/ ./client/
+COPY --from=build /out/app/ ./
+USER 1000:1000
+ENTRYPOINT ["./Lgtm"]

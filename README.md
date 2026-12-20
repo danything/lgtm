@@ -63,11 +63,8 @@ wasm にしたもので、イメージのビルド (`Dockerfile` の `wasm` ス�
 ネイティブ版で動かし、各グループを英語で言い表した文 (`scripts/centroids.ts`) にいちばん近い
 ものを選びます。トップはみんなに同じものを見せるので、上げた人のブラウザが送った値は使いません。
 新しい画像は上げたすぐあとに、それより前の画像はサーバーの起動のたびに、グループの無いものだけを
-順に分けます (1 枚 80ms ほど、1 スレッド)。画像の読み込みからモデルまでは Bun の Worker
-(`src/lib/server/groups/clip.worker.ts`) の中で動かし、モデルは Worker の中で 1 度だけ読みます。
-onnxruntime-node は Bun では推論のあいだ呼んだスレッドを止めるので (1 枚 70ms ほど)、メインの
-スレッドで動かしていたときはページのリクエストがそのぶん待たされていました。Worker が落ちたら
-次の 1 枚で作り直し、サーバーを止めるときは Worker も止めます。
+順に分けます (1 枚 80ms ほど、1 スレッド)。画像の読み込み (libwebp) からモデルまでは 1 本の
+専用スレッド (`src/Lgtm/Groups/Grouping.cs`) で動かし、ページのリクエストは待たせません。
 
 「人」は数が多いので (全体の 7 割)、開くと場面 (顔のアップ・ふたり・みんな・全身・衣装・ライブ・ステージ・
 飲み物・食べ物と・ポーズ・そのほか) ごとの段になります。場面も同じ埋め込みから選ぶので、モデルは
@@ -86,8 +83,18 @@ LGTM の文字は、置いた場所が分かっているので、塗りつぶし
 モデルはリポジトリに入れず、イメージのビルドで Hugging Face から版とハッシュを決めて取ります。
 手元では `./scripts/build-wasm.sh` が `model/` に置きます。無いときはグループ分けだけが止まります。
 onnxruntime の Linux 版は使い方を Microsoft に送るので、`ORT_DISABLE_TELEMETRY=1` で止めています。
-イメージのサーバーは `bun build --compile --trim` の 1 つの実行ファイルで (Worker も中に入れる)、onnxruntime の
-ネイティブ版 (`node_modules/onnxruntime-node/bin`、埋め込めない) とモデルだけを作業ディレクトリに置きます。
+
+## 作り
+
+サーバーは ASP.NET Core (Minimal API) を Native AOT で 1 つの実行ファイルにしたもので (`src/Lgtm`)、
+画面は RazorSlices でサーバーが HTML を返します (`src/Lgtm/Slices`)。onnxruntime のネイティブ版と
+SQLite のライブラリ、モデルだけを実行ファイルの横に置き、イメージは chiseled (シェル無し) です。
+
+画面の動き (`client/`) は TypeScript で、どのフレームワークにも依らず、サーバーが付けた `data-*` を
+見て動きます。ページの間はリンクを押すとサーバーの HTML を取りに行き、`<main>` とヘッダーだけを
+差し替えます (View Transitions つき、リンクに乗せた時点で先に取りに行く)。イメージのビルドの
+`client` ステージで `bun lint`・`bun check`・`bun test` を通してから `bun build --minify` で
+TS と CSS をまとめます。Bun はビルドのときだけで、実行するイメージには入りません。
 
 ## 検索
 
@@ -97,7 +104,7 @@ onnxruntime の Linux 版は使い方を Microsoft に送るので、`ORT_DISABL
 言葉は画像ごとに前もって付けておき (`lImageTag`)、検索はその表を引くだけです。検索のときにモデルは動きません
 (1 回 3ms ほど)。付け方はグループと同じで、モデルをもう一度動かしません。日本語の言葉 321 個
 (`scripts/tag-vocabulary.ts`。ひらがな・カタカナ・英語などの書き方 940 通り) をそれぞれ英語の文で言い表し、
-CLIP の文の側で埋め込んだもの (`src/lib/server/groups/tags.json`、8 bit) と、DB に残した画像の埋め込みの近さで選びます。
+CLIP の文の側で埋め込んだもの (`src/Lgtm/Groups/tags.json`、8 bit) と、DB に残した画像の埋め込みの近さで選びます。
 ほかの言葉よりよく当てはまり、かつほかの画像よりその言葉に近い画像に付けます (1 枚に 8 個まで)。人の写真に付きがちな
 言葉 (柴犬・うさぎ・フィギュアなど) は、ほかの画像よりずっと近いときだけ付けます。起動のたびに全部を付け直すので、
 語彙を変えたら `scripts/tags.ts` を流し直すだけです (1,650 枚で 0.4 秒、100 枚ごとにほかのリクエストに順を譲ります)。
@@ -130,8 +137,11 @@ GitHub のみです。𝕏 でのログインは xool から分離したとき�
 ./s.sh i
 ```
 
-`./s.sh i` は最初にブラウザ用の wasm (`src/lib/lgtm/vendor/lgtm-wasm.{js,wasm}`) と
-サーバーのグループ分けの部品 (`model/`) も作ります。生成物なのでコミットしていません。`wasm/` か `Dockerfile` の `wasm` ステージを
+`./s.sh i` はイメージをビルドして立ち上げます (wasm・画面・サーバーを全部作るので最初は長い)。
+`./s.sh t` は .NET のテスト (CLIP も含む) です。
+
+画面の TS だけを手元で確かめるときは、ブラウザ用の wasm (`client/lgtm/vendor/lgtm-wasm.{js,wasm}`) と
+モデル (`model/`) を下記で作ります。生成物なのでコミットしていません。`wasm/` か `Dockerfile` の `wasm` ステージを
 変えたら作り直します。中身はイメージと同じステージをビルドして取り出すだけで、変わって
 いなければキャッシュで一瞬です。
 
@@ -141,7 +151,7 @@ GitHub のみです。𝕏 でのログインは xool から分離したとき�
 ```
 
 CI (Docker Build Check) はイメージをビルドしたあと起動し、Chromium で PNG と GIF を
-実際に WebP へ変換できるか確かめます (`tests/wasm.spec.ts`)。emsdk の更新は自動で
+実際に WebP へ変換できるか確かめます (`tests/e2e/wasm.spec.ts`)。emsdk の更新は自動で
 マージされるので、ビルドが通るだけでなく wasm が動くことまでここで見ます。手元では
 ビルドしたイメージを起動して、それに対して流せます (`BASE_URL` で向き先を変えられます)。
 
@@ -164,8 +174,6 @@ services:
       # GitHub OAuth アプリ。コールバックは https://l.localhost/api/gh/cb
       - GITHUB_CLIENT_ID=xxxxx
       - GITHUB_CLIENT_SECRET=xxxxx
-      # OAuth の state に使う任意の文字列
-      - HASH=xxxxx
       # /admin を開ける人。空なら誰も開けません
       - ADMIN_GH_LOGINS=xxxxx
 ```

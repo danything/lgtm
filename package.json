@@ -3,31 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "check": "svelte-kit sync && bun check --no-script --runExternalCode",
+    "build": "bun build client/app.ts client/lgtm/decode.worker.ts client/lgtm/encode.worker.ts client/index.css --target browser --splitting --minify --outdir build/client --public-path /client/ --entry-naming [name].[ext] --asset-naming [name]-[hash].[ext]",
+    "check": "bun check",
     "lint": "bun lint --no-script && bun fmt --check",
     "format": "bun lint --no-script --fix && bun fmt",
-    "test": "bun test src"
+    "test": "bun test client"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@sveltejs/adapter-bun": "^1.0.3",
-    "@sveltejs/kit": "^3.5.3",
-    "@sveltejs/ts-content-mapper": "^0.2.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@sveti/blades": "^3.1.4",
     "@types/bun": "^1.5.0",
-    "@types/node": "^26.6.12",
-    "@typescript/native": "npm:typescript@7.1.2",
-    "svelte": "^5.62.0",
-    "vite": "^8.4.4"
-  },
-  "imports": {
-    "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
-  },
-  "dependencies": {
-    "onnxruntime-node": "^1.31.1"
+    "@typescript/native": "npm:typescript@7.1.2"
   }
 }

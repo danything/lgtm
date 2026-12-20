@@ -1,0 +1,28 @@
+/* From src/routes/mine/+page.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="mine"]) to ([data-c]:not([data-c="mine"])) {
+  /* 帯 (FolderBar) も同じ幅だけ横にはみ出して塗る */
+  .wrap:not(._):where(:scope),
+  :where(:scope) .wrap:not(._) {
+    --wrap-pad: 0.75rem;
+    padding-inline: var(--wrap-pad);
+  }
+  @media (min-width: 640px) {
+    .wrap:not(._):where(:scope),
+    :where(:scope) .wrap:not(._) {
+      --wrap-pad: 1rem;
+    }
+  }
+  .empty:not(._):where(:scope),
+  :where(:scope) .empty:not(._) {
+    padding-block: 2rem;
+    animation: ui-rise 480ms var(--ui-ease-out) both;
+  }
+  .strong:not(._):where(:scope),
+  :where(:scope) .strong:not(._) {
+    font-weight: 700;
+  }
+  .next:not(._):where(:scope),
+  :where(:scope) .next:not(._) {
+    margin-top: 0.25rem;
+  }
+}
