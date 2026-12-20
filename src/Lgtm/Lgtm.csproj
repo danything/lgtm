@@ -24,11 +24,9 @@
     <DirectPInvoke Include="webp" />
     <NativeLibrary Include="$(WebPLib)" />
   </ItemGroup>
+  <!-- The groups and tags (scripts/ writes them) and the LGTM mark, read by name -->
   <ItemGroup>
-    <EmbeddedResource Include="../../../src/lib/server/groups/centroids.json" LogicalName="centroids.json" />
-    <EmbeddedResource Include="../../../src/lib/server/groups/scene-centroids.json" LogicalName="scene-centroids.json" />
-    <EmbeddedResource Include="../../../src/lib/server/groups/tags.json" LogicalName="tags.json" />
-    <EmbeddedResource Include="../../../src/lib/assets/lgtm.webp" LogicalName="lgtm.webp" />
+    <EmbeddedResource Include="Groups/*.json;Groups/lgtm.webp" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Lgtm.Tests" />

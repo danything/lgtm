@@ -1,0 +1,14 @@
+/* From lib/components/DeleteButton.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="delete"]) to ([data-c]) {
+/* 確定待ちは字のぶん、右端から左へ伸びる */
+.armed {
+    width: auto;
+    padding-inline: 0.625rem 0.75rem;
+    /* 確かめを待っていると揺れて知らせる */
+    animation: ui-nudge 320ms var(--ui-ease) both;
+  }
+.label {
+    font-size: var(--ui-text-sm);
+    font-weight: 700;
+  }
+}

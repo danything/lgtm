@@ -1,0 +1,94 @@
+@inherits RazorSliceHttpResult<TopModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => Model.Layout;
+    string Chip(bool on) => on ? "chip on" : "chip";
+}
+@* The list alone does not say what the page is, so a hidden heading does *@
+<h1 class="visually-hidden" data-c="top">LGTM画像ジェネレーター・LGTM画像一覧</h1>
+@* Side margins, tighter on narrow screens *@
+<div class="wrap" data-c="top">
+    @* The same floating surface as the header, stuck under it *@
+    <div class="sticky" data-c="group-bar">
+        <nav class="bar" aria-label="グループ">
+            @if (Model.Q is null)
+            {
+                <a class="@Chip(Model.Group is null)" href="/">グループ別</a>
+                <a class="@Chip(Model.Group == "all")" href="/?group=all">すべて</a>
+            }
+            else
+            {
+                @* Narrowing within a search; the rows per group are not in a search *@
+                <a class="@Chip(Model.Group is null or "all")" href="@Pages.TopHref(("q", Model.Q))">すべて</a>
+            }
+            @foreach (var g in Model.Groups)
+            {
+                <a class="@Chip(Model.Group == g.Key)" href="@Pages.TopHref(("q", Model.Q), ("group", g.Key))">@g.Label<span class="count">@g.Count</span></a>
+            }
+        </nav>
+        @if (Model.Group == "person" && Model.Scenes.Count > 0)
+        {
+            <nav class="bar sub" aria-label="人の場面">
+                <a class="@Chip(Model.Scene is null)" href="@Pages.TopHref(("q", Model.Q), ("group", "person"))">@(Model.Q is null ? "場面別" : "人のすべて")</a>
+                @foreach (var s in Model.Scenes)
+                {
+                    <a class="@Chip(Model.Scene == s.Key)" href="@Pages.TopHref(("q", Model.Q), ("group", "person"), ("scene", s.Key))">@s.Label<span class="count">@s.Count</span></a>
+                }
+            </nav>
+        }
+    </div>
+    @* The band paints above it, so notices go below the band *@
+    @if (Model.Message is not null)
+    {
+        <div data-c="alert" role="alert" class="note err">@(new HtmlString(Icons.Danger))<span>@Model.Message</span></div>
+    }
+    @if (Model.Q is not null)
+    {
+        @* A search's results: what it hit and how many first *@
+        <div class="found">
+            <h2>「@Model.Q」<span class="count">@(Model.Found)枚</span></h2>
+            @if (Model.Found == 0)
+            {
+                <p class="muted small">見つかりませんでした。画像に付けた言葉 (猫・ラーメン・ピース・夜景など) で探せます。</p>
+                @if (Model.Popular.Count > 0)
+                {
+                    <nav class="subs" aria-label="よく付いている言葉">
+                        @foreach (var word in Model.Popular)
+                        {
+                            <a class="sub" href="@Pages.TopHref(("q", word))"><span class="pill">@word</span></a>
+                        }
+                    </nav>
+                }
+            }
+        </div>
+    }
+    @if (Model.Rows.Count > 0)
+    {
+        @* Rows by content. Pictures just uploaded have no group yet, so 新着 comes first *@
+        @foreach (var r in Model.Rows)
+        {
+            <section aria-labelledby="g-@r.Key">
+                <div class="head">
+                    @* The heading itself leads to the group's page; the arrow says it can be pressed *@
+                    <h2 id="g-@r.Key"><a class="title" href="@r.More">@r.Label@if (r.Count is not null){<span class="count">@r.Count</span>}<svg class="chev" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></a></h2>
+                    <a class="more" href="@r.More">もっと見る</a>
+                </div>
+                @* The sub-genres under it (人's scenes), right under the heading so they are seen *@
+                @if (r.Subs.Count > 0)
+                {
+                    <nav class="subs" aria-label="@(r.Label)の場面">
+                        @foreach (var s in r.Subs)
+                        {
+                            <a class="sub" href="/?group=@r.Key&amp;scene=@s.Key"><span class="pill">@s.Label<span class="count">@s.Count</span></span></a>
+                        }
+                    </nav>
+                }
+                @(await RenderPartialAsync(Gallery.Create(new GalleryModel(r.Images, Group: r.Group, Scene: r.Scene, Strip: true))))
+            </section>
+        }
+    }
+    else
+    {
+        @(await RenderPartialAsync(Gallery.Create(new GalleryModel(Model.Images, Group: Model.Group == "all" ? null : Model.Group, Scene: Model.Scene, Q: Model.Q))))
+    }
+</div>

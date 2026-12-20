@@ -1,0 +1,77 @@
+@inherits RazorSliceHttpResult<MineModel>
+@implements IUsesLayout<Layout, LayoutModel>
+@functions {
+    public LayoutModel LayoutModel => Model.Layout;
+    string Chip(bool on) => on ? "chip on" : "chip";
+    Folder? Current => Model.Folder is { Id: { } id } ? Model.Folders.FirstOrDefault(f => f.Id == id) : null;
+}
+<div class="wrap" data-c="mine">
+    @* Stuck under the header. While images are ticked it turns into what acts on them (client/folders.ts) *@
+    <div class="sticky" data-c="folder-bar" data-folder-bar data-current="@Current?.Id" data-current-name="@Current?.Name">
+        <div class="bar picking" role="toolbar" aria-label="選んだ画像" hidden>
+            <span class="picked" aria-live="polite"></span>
+            <button type="button" class="xs" data-pick-move>フォルダへ移す</button>
+            <button type="button" class="ghost xs" data-pick-all>表示中をすべて選ぶ</button>
+            <button type="button" class="ghost xs" data-pick-clear>やめる</button>
+        </div>
+        <nav class="bar" aria-label="フォルダ">
+            <a class="@Chip(Model.Folder is null)" href="/mine">すべて</a>
+            <a class="@Chip(Model.Folder is { None: true })" href="/mine?folder=none">未分類</a>
+            @foreach (var f in Model.Folders)
+            {
+                <a class="@Chip(Model.Folder?.Id == f.Id)" href="/mine?folder=@f.Id" data-folder-id="@f.Id">@f.Name<span class="count">@f.Images</span></a>
+            }
+            <button type="button" class="ghost xs" data-folder-new>＋ フォルダ</button>
+            <form class="edit" data-folder-form="new" hidden>
+                <input aria-label="フォルダの名前" placeholder="フォルダの名前" maxlength="@Folders.NameMax" required />
+                <button type="submit" class="xs">作る</button>
+                <button type="button" class="ghost xs" data-folder-cancel>やめる</button>
+            </form>
+        </nav>
+    </div>
+    @if (Current is not null)
+    {
+        <div class="tools" data-c="folder-bar" data-folder-tools>
+            <button type="button" class="ghost xs" data-folder-rename>名前を変える</button>
+            <button type="button" class="outline danger xs" data-folder-delete>フォルダを削除</button>
+            <span class="muted small" data-folder-note hidden>中の画像は消えず、未分類に戻ります</span>
+            <form class="edit" data-folder-form="rename" hidden>
+                <input aria-label="新しい名前" placeholder="新しい名前" maxlength="@Folders.NameMax" required />
+                <button type="submit" class="xs">変える</button>
+                <button type="button" class="ghost xs" data-folder-cancel>やめる</button>
+            </form>
+        </div>
+    }
+    @* Shown once nothing is left, including after the last tile moves or goes *@
+    <div class="muted empty" data-empty hidden="@(Model.Images.Count > 0 ? "" : null)">
+        @if (Model.Folder is null)
+        {
+            @* The one empty space a new account sees, so say how to fill it *@
+            <p class="strong">まだ画像がありません</p>
+            <p class="next">上の「画像を追加」から選ぶか、Tenor等の画像をこのページに直接ドラッグ&amp;ドロップしてください。</p>
+        }
+        else
+        {
+            <p class="strong">このフォルダには画像がありません</p>
+            <p class="next">@(Model.Folder is { None: true } ? "どのフォルダにも入っていない画像がここに出ます。" : "このフォルダを開いたまま画像を追加すると、ここに入ります。ほかの画像は、画像の右上のフォルダの印か、左上の丸で選んでまとめて移せます。")</p>
+        }
+    </div>
+    @(await RenderPartialAsync(Gallery.Create(new GalleryModel(Model.Images, Find: true, Selectable: true, Folder: Model.Folder))))
+    <dialog data-c="move" data-move aria-labelledby="move-title">
+        <div class="box">
+            <h2 id="move-title">フォルダへ移す</h2>
+            @if (Model.Folders.Count == 0)
+            {
+                <p class="muted small">フォルダがまだありません。上の「＋ フォルダ」から作れます。</p>
+            }
+            <ul>
+                <li><button type="button" class="ghost" data-to="">未分類</button></li>
+                @foreach (var f in Model.Folders)
+                {
+                    <li><button type="button" class="ghost" data-to="@f.Id">@f.Name</button></li>
+                }
+            </ul>
+        </div>
+        <form method="dialog" class="back"><button type="submit" aria-label="閉じる">閉じる</button></form>
+    </dialog>
+</div>

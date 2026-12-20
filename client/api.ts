@@ -1,4 +1,4 @@
-import { MAX_REQUEST_BYTES, mb } from "#lib/limits.js";
+import { MAX_REQUEST_BYTES, mb } from "../src/lib/limits.ts";
 
 /** A request that failed, with a message to show as is. */
 export class ApiError extends Error {
@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 async function messageOf(res: Response): Promise<string> {
-  // 413 comes from SvelteKit's body limit, before any route can answer.
+  // 413 comes from the server's body limit, before any route can answer.
   if (res.status === 413)
     return `一度に送れるのは ${mb(MAX_REQUEST_BYTES)} までです。枚数を減らしてください`;
   try {
@@ -42,3 +42,24 @@ export const postJson = <T>(url: string, body: unknown, method = "POST") =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+/** Arms on the first click; any other click anywhere disarms (deletes cannot be undone). */
+export function armOnce(button: HTMLElement, onArm: (armed: boolean) => void): () => boolean {
+  let armed = false;
+  const disarm = () => {
+    armed = false;
+    onArm(false);
+    window.removeEventListener("click", disarm);
+  };
+  return () => {
+    if (armed) {
+      disarm();
+      return true;
+    }
+    armed = true;
+    onArm(true);
+    // After this click has finished bubbling.
+    setTimeout(() => window.addEventListener("click", disarm));
+    return false;
+  };
+}

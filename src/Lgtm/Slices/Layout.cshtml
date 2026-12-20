@@ -1,0 +1,114 @@
+@inherits RazorLayoutSlice<LayoutModel>
+@* The frame of every page: the head, the floating header and the toast. client/app.ts runs what moves. *@
+<!doctype html>
+<html lang="ja" data-theme="@(Model.Theme == "system" ? null : Model.Theme)">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* The .ico first for anything that only looks there; browsers that understand the SVG prefer it. *@
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/client/app.css?v=@Model.Version" />
+    <script type="module" src="/client/app.js?v=@Model.Version"></script>
+    <meta property="og:site_name" content="LGTM" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:image" content="@(Model.Origin)/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="LGTM - Looks Good To Me" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>@Model.Title</title>
+    @if (Model.NoIndex)
+    {
+        <meta name="robots" content="noindex" />
+    }
+    @if (Model.Description is { } description)
+    {
+        <meta name="description" content="@description" />
+        <link rel="canonical" href="@(Model.Origin)/" />
+        <meta property="og:title" content="@Model.Title" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:url" content="@(Model.Origin)/" />
+    }
+    @if (Model.JsonLd is { } jsonLd)
+    {
+        @* Structured data, so search results show the site's name and the app's kind. *@
+        <script type="application/ld+json">@(new HtmlString(jsonLd))</script>
+    }
+</head>
+<body>
+<nav class="cluster" data-c="layout">
+    <a class="button ghost logo" href="/">
+        @* On the narrowest screens the favicon's mark instead of the word *@
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#10b981" /><path d="M8.5 16.5 13.5 21.5 23.5 10.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span class="word">LGTM</span>
+    </a>
+    @* Tabs are links: 自分 can be linked to and a reload keeps it *@
+    <div role="tablist" class="tabs">
+        <a role="tab" class="tab @(Model.Path == "/" ? "on" : "")" href="/">新着</a>
+        @if (Model.Login is not null)
+        {
+            <a role="tab" class="tab @(Model.Path == "/mine" ? "on" : "")" href="/mine">自分</a>
+        }
+    </div>
+    @if (Model.Login is not null)
+    {
+        <input data-c="upload" data-upload accept="image/*,.heic,.heif" type="file" multiple />
+        <button data-c="upload" data-upload-button type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.25" d="M12 5v14M5 12h14" /></svg>
+            <span class="label">画像を追加</span>
+        </button>
+    }
+    @* A drop goes unnoticed unless said; signed out there is nothing to take it *@
+    <span class="muted small hint">
+        @if (Model.Login is not null)
+        {
+            @:Tenor等の画像は、このページに直接ドラッグ&amp;ドロップでも追加できます
+        }
+        else
+        {
+            @:GitHubでログインすると、Tenor等の画像を直接ドラッグ&amp;ドロップで登録できます
+        }
+    </span>
+    <div class="grow"></div>
+    <button data-c="search" type="button" class="icon toggle" aria-label="画像を言葉で探す" aria-expanded="false" data-search-open>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+    </button>
+    @* Searches by the words on the pictures; the top page shows what it finds *@
+    <form data-c="search" class="search" role="search" action="/" method="get">
+        <input type="search" name="q" value="@(Model.Path == "/" ? Model.Query : "")" maxlength="@Limits.MaxQuery" placeholder="猫・ラーメン・ピース" aria-label="画像を言葉で探す" enterkeyhint="search" autocomplete="off" />
+        <button type="button" class="icon close" aria-label="閉じる" data-search-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+    </form>
+    <button data-c="theme" type="button" class="icon" data-theme-toggle="@Model.Theme">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+    </button>
+    @* 管理 left of the name (at the right end the name would move around it) *@
+    @if (Model.IsAdmin)
+    {
+        <a class="button ghost admin" href="/admin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" /></svg>
+            <span class="label">管理</span>
+        </a>
+    }
+    @if (Model.Login is not null)
+    {
+        <span class="muted small who">@Model.Login</span>
+    }
+    else
+    {
+        <a data-c="sign-in" href="/api/gh/oauth" class="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+            <span><span class="via">GitHubで</span>ログイン</span>
+        </a>
+    }
+</nav>
+<main data-c="layout">
+    @await RenderBodyAsync()
+</main>
+<div data-c="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

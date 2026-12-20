@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Lgtm/Lgtm.csproj" />
-    <None Include="../../../tests/fixtures/frames-96x64.webp" Link="frames-96x64.webp" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/frames-96x64.webp" Link="frames-96x64.webp" CopyToOutputDirectory="PreserveNewest" />
     <None Include="clip-golden.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

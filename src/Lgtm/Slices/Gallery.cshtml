@@ -1,0 +1,31 @@
+@inherits RazorSlice<GalleryModel>
+@* The tiles, and what loads more, picks, moves and previews them (client/gallery.ts). The template is a blank tile for the ones fetched later. *@
+@* overflow is not clipped: the hover zoom of the edge tiles would be cut *@
+<div data-c="gallery" class="tiles @(Model.Strip ? "strip" : "")" data-gallery data-find="@(Model.Find ? "true" : "false")" data-folder="@Model.FolderParam" data-group="@Model.Group" data-scene="@Model.Scene" data-q="@Model.Q" data-count="@Model.Items.Count">
+    @for (var i = 0; i < Model.Items.Count; i++)
+    {
+        @(await RenderPartialAsync(Tile.Create(new TileModel(Model.Items[i], i, Model.Strip, Model.Selectable))))
+    }
+    @if (Model.Strip)
+    {
+        <div class="end" data-sentinel></div>
+    }
+    <template data-tile>@(await RenderPartialAsync(Tile.Create(new TileModel(new ImageItem("", true, 1, 1, null), 99, Model.Strip, Model.Selectable))))</template>
+</div>
+@if (!Model.Strip)
+{
+    <div data-c="gallery" data-sentinel></div>
+}
+<dialog data-c="gallery" data-preview>
+    @* The default box stops at 32rem, so it is stretched to the window *@
+    <div class="box">
+        <div class="shot">
+            <div class="acts">
+                <button data-c="delete" type="button" class="on-media delete" aria-label="削除" title="削除">@(new HtmlString(Icons.Trash))</button>
+                <button type="button" aria-label="画像タグをコピー" title="画像タグをコピー" class="on-media copy">@(new HtmlString(Icons.Copy))</button>
+            </div>
+            <img alt="LGTM" />
+        </div>
+    </div>
+    <form method="dialog" class="back"><button type="submit">close</button></form>
+</dialog>
