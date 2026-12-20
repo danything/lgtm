@@ -52,3 +52,7 @@ yarn-error.log*
 /model/
 /src/lib/lgtm/vendor/webp-node.js
 /src/lib/lgtm/vendor/webp-node.wasm
+
+# .NET
+bin/
+obj/

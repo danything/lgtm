@@ -24,3 +24,8 @@ playwright.config.ts
 # Dockerfile の wasm の段が作る (手元の古いものを持ち込まない)
 src/lib/lgtm/vendor/*.js
 src/lib/lgtm/vendor/*.wasm
+# The .NET tests read the fixtures; the image carries the licence
+!tests/fixtures
+!LICENSE
+**/bin
+**/obj
