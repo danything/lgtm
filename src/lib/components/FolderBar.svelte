@@ -110,14 +110,13 @@
     </div>
   {:else}
     <nav class="bar" aria-label="フォルダ">
-      <a class="chip" class:on={folder === undefined} href="/mine">すべて</a>
-      <a class="chip" class:on={folder === "none"} href="/mine?folder=none"
+      <a class={["chip", { on: folder === undefined }]} href="/mine">すべて</a>
+      <a class={["chip", { on: folder === "none" }]} href="/mine?folder=none"
         >未分類</a
       >
       {#each folders as f (f.id)}
         <a
-          class="chip"
-          class:on={folder === f.id}
+          class={["chip", { on: folder === f.id }]}
           href={`/mine?folder=${f.id}`}
         >
           {f.name}<span class="count">{f.images}</span>
@@ -144,8 +143,7 @@
       </button>
       <button
         type="button"
-        class="outline danger xs"
-        class:armed
+        class={["outline danger xs", { armed }]}
         disabled={busy}
         onclick={remove}
       >

@@ -68,14 +68,13 @@
   </a>
   <!-- タブはリンク。「自分」をリンクでき、再読み込みでも戻されない -->
   <div role="tablist" class="tabs">
-    <a role="tab" class="tab" class:on={page.url.pathname === "/"} href="/"
+    <a role="tab" class={["tab", { on: page.url.pathname === "/" }]} href="/"
       >新着</a
     >
     {#if data.ghLogin}
       <a
         role="tab"
-        class="tab"
-        class:on={page.url.pathname === "/mine"}
+        class={["tab", { on: page.url.pathname === "/mine" }]}
         href="/mine">自分</a
       >
     {/if}

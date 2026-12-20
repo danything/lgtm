@@ -245,15 +245,14 @@
 {/if}
 <svelte:window onkeydown={onKeydown} />
 <!-- overflow は切らない (端のタイルのホバーの拡大が欠ける) -->
-<div class="tiles" class:strip class:selecting bind:this={tiles}>
+<div class={["tiles", { strip, selecting }]} bind:this={tiles}>
   {#each items as file, i (file.name)}
-    {@const canTick = !!selected && file.isDeletable}
-    {@const ticked = selected?.has(file.name) ?? false}
+    {const canTick = $derived(!!selected && file.isDeletable)}
+    {const ticked = $derived(selected?.has(file.name) ?? false)}
     <!-- The tile cannot be a <button>: the overlay buttons inside it would nest. -->
     <!-- --i staggers the entrance, restarting every 12 for appended pages. -->
     <div
-      class="tile"
-      class:ticked
+      class={["tile", { ticked }]}
       style:--i={i % 12}
       style:aspect-ratio={strip ? `${file.width} / ${file.height}` : undefined}
     >
@@ -282,7 +281,7 @@
       </button>
       <!-- Says what a click does, then that it worked, in the same place. -->
       <div class="center" aria-hidden="true">
-        <div class="badge" class:done={copied === file.name}>
+        <div class={["badge", { done: copied === file.name }]}>
           {#key copied === file.name}
             <span class="say">
               {#if copied === file.name}

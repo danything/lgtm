@@ -89,8 +89,7 @@
         <li>
           <button
             type="button"
-            class="ghost"
-            class:on={c.id === here}
+            class={["ghost", { on: c.id === here }]}
             aria-current={c.id === here}
             disabled={busy}
             onclick={() => move(c.id)}
