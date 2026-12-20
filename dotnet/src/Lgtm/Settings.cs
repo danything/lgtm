@@ -23,8 +23,6 @@ public sealed record Settings
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(30);
     /// <summary>GitHub logins who can open /admin, and whom it cannot revoke.</summary>
     public string[] AdminLogins { get; init; } = [];
-    /// <summary>The OAuth state: a fixed secret, as before.</summary>
-    public string Hash { get; init; } = "";
     public string GitHubClientId { get; init; } = "";
     public string GitHubClientSecret { get; init; } = "";
     /// <summary>The commit, so every rollout has its own asset URLs.</summary>
@@ -45,7 +43,6 @@ public sealed record Settings
             BodySizeLimit = Get("BODY_SIZE_LIMIT") is { } limit ? ParseSize(limit) : 100 * 1024 * 1024,
             ShutdownTimeout = TimeSpan.FromSeconds(Get("SHUTDOWN_TIMEOUT") is { } t ? int.Parse(t, CultureInfo.InvariantCulture) : 30),
             AdminLogins = [.. (Get("ADMIN_GH_LOGINS") ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],
-            Hash = Get("HASH") ?? "",
             GitHubClientId = Get("GITHUB_CLIENT_ID") ?? "",
             GitHubClientSecret = Get("GITHUB_CLIENT_SECRET") ?? "",
             Version = Get("APP_VERSION") ?? "dev",

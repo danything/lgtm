@@ -54,7 +54,11 @@ async function send(base: string, s: Step, names: Map<string, string>) {
     status: res.status,
     type,
     location: res.headers.get("location"),
-    cookies: res.headers.getSetCookie().map(cookie),
+    // .NET keeps a sign-in state cookie of its own (Bun used a fixed state).
+    cookies: res.headers
+      .getSetCookie()
+      .filter((c) => !c.startsWith("state="))
+      .map(cookie),
     body: text,
   };
 }
@@ -169,7 +173,8 @@ for (const s of steps) {
   const loc = (r: typeof x, base: string) =>
     r.location
       ?.replaceAll(new URL(base).host, "HOST")
-      .replaceAll(encodeURIComponent(new URL(base).host), "HOST");
+      .replaceAll(encodeURIComponent(new URL(base).host), "HOST")
+      .replace(/state=[^&]*/, "state=…");
   if (
     JSON.stringify({ ...x, location: loc(x, a) }) !==
     JSON.stringify({ ...y, location: loc(y, b) })

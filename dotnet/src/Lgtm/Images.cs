@@ -121,14 +121,25 @@ public sealed class Images(Db db, Settings settings, ILogger<Images> log)
         for (var i = 0; i < 5; i++)
         {
             var name = $"{Guid.NewGuid()}.webp";
+            FileStream f;
             try
             {
-                await using var f = new FileStream(PathOf(name), FileMode.CreateNew, FileAccess.Write);
-                await f.WriteAsync(bytes);
-                return name;
+                f = new FileStream(PathOf(name), FileMode.CreateNew, FileAccess.Write);
             }
             catch (IOException) when (File.Exists(PathOf(name)))
             {
+                continue;
+            }
+            // Once the name is ours, a failed write (a full disk) takes the half file with it.
+            try
+            {
+                await using (f) await f.WriteAsync(bytes);
+                return name;
+            }
+            catch
+            {
+                Remove(name);
+                throw;
             }
         }
         throw new IOException("Could not mint an unused file name in 5 attempts");

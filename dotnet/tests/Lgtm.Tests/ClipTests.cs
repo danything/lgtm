@@ -5,7 +5,9 @@ namespace Lgtm.Tests;
 /// <summary>
 /// The real model, where the Dockerfile's test stage puts it (MODEL_DIR) with
 /// libwebp.so. The golden embeddings are what the Bun version stored for the
-/// same files; the input is built the same way to the bit, so they match exactly.
+/// same files. The input is built the same way to the bit, so on one machine they
+/// match exactly; another CPU takes other kernels in onnxruntime and may differ
+/// in the last bit of a float.
 /// </summary>
 [TestClass]
 public sealed class ClipTests
@@ -21,7 +23,10 @@ public sealed class ClipTests
         foreach (var picture in doc.RootElement.EnumerateObject())
         {
             var want = picture.Value.EnumerateArray().Select(x => x.GetSingle()).ToArray();
-            Assert.AreSequenceEqual(want, clip.Embed(File.ReadAllBytes(picture.Name)), picture.Name);
+            var got = clip.Embed(File.ReadAllBytes(picture.Name));
+            Assert.HasCount(want.Length, got);
+            var worst = want.Zip(got, (a, b) => Math.Abs(a - b)).Max();
+            Assert.IsLessThanOrEqualTo(1e-6f, worst, picture.Name);
         }
     }
 

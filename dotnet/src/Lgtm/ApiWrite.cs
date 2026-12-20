@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Lgtm.Groups;
 
@@ -54,7 +56,8 @@ internal static class ApiWrite
             var folderId = FolderFilter.Parse(form["folderId"].ToString() is { Length: > 0 } f ? f : null) is { Id: { } id } ? id : (long?)null;
             if (folderId is { } fid) folders.Require(fid, userKey);
             var created = await images.Create([.. form.Files.GetFiles("files")], userKey, folderId);
-            // Not awaited: the tag is copied now, the group shows up a moment later.
+            // Not awaited: the tag is copied now, the group shows up a moment later. The
+            // worker logs its own failures.
             _ = grouping.GroupLater(created);
             return Json(new Uploaded(true, created), App.Json.Uploaded);
         });
@@ -138,7 +141,13 @@ internal static class ApiWrite
             var gone = Cookie(http, settings);
             gone.MaxAge = TimeSpan.Zero;
             http.Response.Cookies.Append("message", "", gone);
-            return Results.Redirect(github.Authorize($"{App.Origin(http, settings)}/api/gh/cb", settings.Hash));
+            // A state for this sign-in only, so nobody can finish it with a code of their own.
+            var state = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var options = Cookie(http, settings);
+            options.Path = "/api/gh";
+            options.MaxAge = TimeSpan.FromMinutes(10);
+            http.Response.Cookies.Append("state", state, options);
+            return Results.Redirect(github.Authorize($"{App.Origin(http, settings)}/api/gh/cb", state));
         });
 
         app.MapGet("/api/gh/cb", async (HttpContext http, Settings settings, GitHub github, Accounts accounts, ILogger<GitHub> log) =>
@@ -149,7 +158,13 @@ internal static class ApiWrite
                 return Results.Redirect("/");
             }
             var code = http.Request.Query["code"].ToString();
-            if (settings.Hash != http.Request.Query["state"].ToString() || code == "") return Failed("不正なリクエストです");
+            var state = http.Request.Cookies["state"] ?? "";
+            var used = Cookie(http, settings);
+            used.Path = "/api/gh";
+            used.MaxAge = TimeSpan.Zero;
+            http.Response.Cookies.Append("state", "", used);
+            if (state == "" || code == "" || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(state), Encoding.UTF8.GetBytes(http.Request.Query["state"].ToString())))
+                return Failed("不正なリクエストです");
             (string Id, string Login)? user = null;
             try
             {
