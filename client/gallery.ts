@@ -134,7 +134,7 @@ class Gallery {
     tile.style.setProperty("--i", String(index % 12));
     if (this.strip) tile.style.aspectRatio = `${file.width} / ${file.height}`;
     const img = tile.querySelector("img")!;
-    img.src = `/images/${file.name}`;
+    img.src = `/images/${encodeURIComponent(file.name)}`;
     img.width = file.width;
     img.height = file.height;
     img.loading = "lazy";
@@ -180,7 +180,7 @@ class Gallery {
     const file = fileOf(tile);
     this.previewing = tile;
     const img = dialog.querySelector("img")!;
-    img.src = `/images/${file.name}`;
+    img.src = `/images/${encodeURIComponent(file.name)}`;
     img.width = file.width;
     img.height = file.height;
     // Width from the proportions, so it fills the window without stretching.

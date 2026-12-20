@@ -27,13 +27,26 @@ function fetchPage(url: string): Promise<Response> {
   return p.then((r) => r.clone());
 }
 
+// Pages only: not the API, the pictures or a file such as /og.png.
 const same = (url: URL) =>
   url.origin === location.origin &&
   !url.pathname.startsWith("/api/") &&
-  !url.pathname.startsWith("/images/");
+  !url.pathname.startsWith("/images/") &&
+  !/\.\w+$/.test(url.pathname);
 
-/** Shows the page at url; false when the browser has to load it itself. */
-async function show(url: string, push: boolean): Promise<boolean> {
+/** The <head> parts a page sets for itself. */
+const HEAD =
+  "meta[name=robots], meta[name=description], link[rel=canonical], meta[property^='og:title'], meta[property^='og:description'], meta[property^='og:url'], script[type='application/ld+json']";
+
+// Only the last link pressed is shown, whichever answer comes back first.
+let latest = 0;
+
+/**
+ * Shows the page at url, at scroll y; false when the browser has to load it
+ * itself. A push keeps where this page was scrolled, for coming back.
+ */
+async function show(url: string, push: boolean, y = 0): Promise<boolean> {
+  const mine = ++latest;
   let html: string;
   try {
     const res = await fetchPage(url);
@@ -50,6 +63,7 @@ async function show(url: string, push: boolean): Promise<boolean> {
   } catch {
     return false;
   }
+  if (mine !== latest) return true;
   const next = new DOMParser().parseFromString(html, "text/html");
   const swap = () => {
     document.title = next.title;
@@ -57,32 +71,33 @@ async function show(url: string, push: boolean): Promise<boolean> {
       document
         .querySelector(sel)
         ?.replaceWith(document.adoptNode(next.querySelector(sel)!));
-    // The <head> parts a page sets for itself (robots, description, canonical, og).
-    for (const old of document.head.querySelectorAll(
-      "meta[name=robots], meta[name=description], link[rel=canonical], meta[property^='og:title'], meta[property^='og:description'], meta[property^='og:url'], script[type='application/ld+json']",
-    ))
-      old.remove();
-    for (const add of next.head.querySelectorAll(
-      "meta[name=robots], meta[name=description], link[rel=canonical], meta[property^='og:title'], meta[property^='og:description'], meta[property^='og:url'], script[type='application/ld+json']",
-    ))
+    for (const old of document.head.querySelectorAll(HEAD)) old.remove();
+    for (const add of next.head.querySelectorAll(HEAD))
       document.head.append(document.adoptNode(add));
-    if (push) history.pushState(null, "", url);
-    window.scrollTo(0, 0);
+    if (push) {
+      history.replaceState({ y: window.scrollY }, "");
+      history.pushState(null, "", url);
+    }
+    window.scrollTo(0, y);
     start();
   };
   if (
     document.startViewTransition &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    await document.startViewTransition(swap).updateCallbackDone;
-  else swap();
+  ) {
+    const t = document.startViewTransition(swap);
+    // A quicker next move skips this one's animation; the page still swaps.
+    t.ready.catch(() => {});
+    t.finished.catch(() => {});
+    await t.updateCallbackDone;
+  } else swap();
   return true;
 }
 
 /** Shows this page again with what the server has now (after an upload, a move...). */
 export async function refresh(): Promise<void> {
   cache.delete(location.href);
-  if (!(await show(location.href, false))) location.reload();
+  if (!(await show(location.href, false, window.scrollY))) location.reload();
 }
 
 /** Goes to url as a link would. */
@@ -131,7 +146,8 @@ export function startNav() {
     e.preventDefault();
     void show(url.href, true).then((ok) => ok || (location.href = url.href));
   });
-  window.addEventListener("popstate", () => {
-    void show(location.href, false).then((ok) => ok || location.reload());
+  window.addEventListener("popstate", (e) => {
+    const y = (e.state as { y?: number } | null)?.y ?? 0;
+    void show(location.href, false, y).then((ok) => ok || location.reload());
   });
 }
