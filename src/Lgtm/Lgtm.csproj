@@ -18,6 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="RazorSlices" Version="0.12.2" />
   </ItemGroup>
   <!-- libwebp (the Dockerfile builds it) goes into the executable; tests load libwebp.so -->
   <ItemGroup Condition="'$(WebPLib)' != ''">

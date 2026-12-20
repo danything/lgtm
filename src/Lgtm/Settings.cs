@@ -15,6 +15,8 @@ public sealed record Settings
     public string ClientDir { get; init; } = "client";
     public string Urls { get; init; } = "http://0.0.0.0:3000";
     /// <summary>Headers the proxy in front puts the original scheme and host in (adapter-bun's names).</summary>
+    /// <summary>ORIGIN: the site's own address when no proxy header gives it (as adapter-bun).</summary>
+    public string? Origin { get; init; }
     public string? ProtocolHeader { get; init; }
     public string? HostHeader { get; init; }
     /// <summary>One upload request (BODY_SIZE_LIMIT; also the browser's limit).</summary>
@@ -38,6 +40,7 @@ public sealed record Settings
             DbPath = Get("DB_PATH") ?? "data/lgtm.db",
             ModelDir = Get("MODEL_DIR") ?? "model",
             Urls = $"http://{host}:{port}",
+            Origin = Get("ORIGIN")?.TrimEnd('/'),
             ProtocolHeader = Get("PROTOCOL_HEADER"),
             HostHeader = Get("HOST_HEADER"),
             BodySizeLimit = Get("BODY_SIZE_LIMIT") is { } limit ? ParseSize(limit) : 100 * 1024 * 1024,

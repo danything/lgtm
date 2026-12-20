@@ -1,3 +1,4 @@
+using Microsoft.Extensions.FileProviders;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -128,8 +129,24 @@ public static class App
             return next(http);
         });
 
+        // static/ at the top (favicons, og.png, robots.txt) and the built client
+        // under /client. The client keeps its names across releases, so the
+        // browser asks again each time (304 when unchanged).
+        if (Directory.Exists(settings.StaticDir))
+            app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(Path.GetFullPath(settings.StaticDir)) });
+        if (Directory.Exists(settings.ClientDir))
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(Path.GetFullPath(settings.ClientDir)),
+                RequestPath = "/client",
+                OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache",
+            });
+
         Api.Map(app);
         ApiWrite.Map(app);
+        Pages.Map(app);
+        // Any other page: the 404 page in the site's frame.
+        app.MapFallback(IResult (HttpContext http, Settings s, Accounts accounts) => Pages.NotFound(http, s, accounts, "Not Found"));
         return app;
     }
 
@@ -138,6 +155,7 @@ public static class App
     // connection's own scheme, which behind a proxy is always http.
     internal static string Origin(HttpContext http, Settings settings)
     {
+        if (settings.Origin is { } origin) return origin;
         var req = http.Request;
         var proto = settings.ProtocolHeader is { } ph && req.Headers[ph] is [{ Length: > 0 } p] ? p.Split(',')[0].Trim() : "https";
         var host = settings.HostHeader is { } hh && req.Headers[hh] is [{ Length: > 0 } x] ? x.Split(',')[0].Trim() : req.Host.Value;

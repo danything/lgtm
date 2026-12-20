@@ -1,4 +1,4 @@
-// Writes src/lib/server/groups/centroids.json and scene-centroids.json: each
+// Writes src/Lgtm/Groups/centroids.json and scene-centroids.json: each
 // group's (and each 人 scene's) prompts through CLIP's text tower, averaged.
 // Only the image tower ships, so rerun this after changing a prompt.
 // transformers.js is not a dependency; in a throwaway container: bun add --no-save @huggingface/transformers@4.3.2 && bun scripts/centroids.ts
@@ -7,7 +7,7 @@ import {
   CLIPTextModelWithProjection,
 } from "@huggingface/transformers";
 
-import { MODEL } from "../src/lib/server/groups/clip";
+import { MODEL } from "./model";
 
 // English, as CLIP was trained on; the page shows the Japanese names.
 const PROMPTS = {
@@ -122,7 +122,7 @@ async function centroids(all: Record<string, string[]>): Promise<string> {
   return JSON.stringify(out) + "\n";
 }
 
-const dir = new URL("../src/lib/server/groups/", import.meta.url);
+const dir = new URL("../src/Lgtm/Groups/", import.meta.url);
 await Bun.write(new URL("centroids.json", dir), await centroids(PROMPTS));
 await Bun.write(
   new URL("scene-centroids.json", dir),

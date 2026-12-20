@@ -9,7 +9,7 @@
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/client/app.css?v=@Model.Version" />
+    <link rel="stylesheet" href="/client/index.css?v=@Model.Version" />
     <script type="module" src="/client/app.js?v=@Model.Version"></script>
     <meta property="og:site_name" content="LGTM" />
     <meta property="og:type" content="website" />
@@ -110,5 +110,7 @@
     @await RenderBodyAsync()
 </main>
 <div data-c="toast" class="toast" role="status" aria-live="polite"></div>
+@* What a copied tile's badge turns into (client/gallery.ts) *@
+<template data-tick>@(new HtmlString(Icons.Tick))<span class="text done-text">コピーしました</span></template>
 </body>
 </html>

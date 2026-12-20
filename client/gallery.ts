@@ -1,13 +1,13 @@
 // The tiles (Gallery.svelte): a click copies the picture's tag, the buttons on
 // it preview, delete or move it, and more tiles load as the end comes near. On
 // /mine, tiles can be ticked and moved together (folders.ts drives the bar).
-import { FIRST_LIMIT, PER_PAGE, STRIP_LIMIT, STRIP_MAX } from "../src/lib/paging.ts";
-import { MOVE_MAX } from "../src/lib/folders.ts";
+import { FIRST_LIMIT, PER_PAGE, STRIP_LIMIT, STRIP_MAX } from "./paging.ts";
+import { MOVE_MAX } from "./folders.ts";
 import { api, armOnce, ApiError, postJson } from "./api.ts";
 import { copyAndReport, copyText, lgtmImgTag } from "./clipboard.ts";
 import { setError, setMessage } from "./toast.ts";
 
-type File = {
+export type File = {
   name: string;
   isDeletable: boolean;
   width: number;
@@ -17,12 +17,12 @@ type File = {
 
 /** Ticked tiles on /mine, moved together from the bar. */
 export const selected = new Set<string>();
-const listeners: (() => void)[] = [];
+let listener = () => {};
 /** Called whenever the ticks change. */
-export const onSelect = (fn: () => void) => listeners.push(fn);
+export const onSelect = (fn: () => void) => (listener = fn);
 const changed = () => {
   for (const g of galleries) g.showTicks();
-  for (const fn of listeners) fn();
+  listener();
 };
 
 const galleries: Gallery[] = [];
@@ -65,18 +65,24 @@ class Gallery {
       return null;
     };
     this.dialog = after("dialog[data-preview]") as HTMLDialogElement | null;
-    this.isDone = Number(tiles.dataset.count) < (this.strip ? STRIP_LIMIT : FIRST_LIMIT);
+    this.isDone =
+      Number(tiles.dataset.count) < (this.strip ? STRIP_LIMIT : FIRST_LIMIT);
     for (const tile of this.items()) this.wire(tile);
     this.wireDialog();
-    const sentinel = this.strip ? tiles.querySelector<HTMLElement>("[data-sentinel]") : (after("[data-sentinel]") as HTMLElement | null);
+    const sentinel = this.strip
+      ? tiles.querySelector<HTMLElement>("[data-sentinel]")
+      : (after("[data-sentinel]") as HTMLElement | null);
     if (!sentinel) return;
     // Starts 800px early; at 300px a quick scroll outran the fetch. A row
     // watches its own sideways scroll, which the window's margin cannot reach.
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) void this.loadMore(observer, sentinel);
+        if (entries.some((e) => e.isIntersecting))
+          void this.loadMore(observer, sentinel);
       },
-      this.strip ? { root: tiles, rootMargin: "0px 800px 0px 0px" } : { rootMargin: "0px 0px 800px 0px" },
+      this.strip
+        ? { root: tiles, rootMargin: "0px 800px 0px 0px" }
+        : { rootMargin: "0px 0px 800px 0px" },
     );
     observer.observe(sentinel);
   }
@@ -90,7 +96,8 @@ class Gallery {
     markLoaded(tile.querySelector("img")!);
     tile.querySelector(".pic")!.addEventListener("click", () => {
       // While anything is ticked, a click on a picture ticks it instead of copying.
-      if (selected.size > 0 && tile.querySelector(".check")) toggle(file().name);
+      if (selected.size > 0 && tile.querySelector(".check"))
+        toggle(file().name);
       else void this.copyTile(tile);
     });
     tile.querySelector(".check")?.addEventListener("click", (e) => {
@@ -102,7 +109,12 @@ class Gallery {
       openMove([file()]);
     });
     const del = tile.querySelector<HTMLButtonElement>(".delete");
-    if (del) wireDelete(del, () => file().name, () => this.remove(file().name));
+    if (del)
+      wireDelete(
+        del,
+        () => file().name,
+        () => this.remove(file().name),
+      );
     tile.querySelector(".preview")!.addEventListener("click", (e) => {
       // The tile underneath copies, so this must not.
       e.stopPropagation();
@@ -112,7 +124,9 @@ class Gallery {
 
   /** A tile for a fetched file, from the blank one the server rendered. */
   make(file: File, index: number): HTMLElement {
-    const tile = (this.template.content.firstElementChild!.cloneNode(true) as HTMLElement);
+    const tile = this.template.content.firstElementChild!.cloneNode(
+      true,
+    ) as HTMLElement;
     tile.dataset.name = file.name;
     tile.dataset.width = String(file.width);
     tile.dataset.height = String(file.height);
@@ -154,7 +168,9 @@ class Gallery {
     const say = badge.querySelector(".say")!;
     const fresh = say.cloneNode(true) as HTMLElement;
     const blank = this.template.content.querySelector(".say")!;
-    fresh.replaceChildren(...(done ? tickContent() : [...blank.cloneNode(true).childNodes]));
+    fresh.replaceChildren(
+      ...(done ? tickContent() : [...blank.cloneNode(true).childNodes]),
+    );
     say.replaceWith(fresh);
   }
 
@@ -182,10 +198,14 @@ class Gallery {
       void copyAndReport(lgtmImgTag(name()));
       dialog.close();
     });
-    wireDelete(dialog.querySelector<HTMLButtonElement>(".delete")!, name, () => {
-      this.remove(name());
-      dialog.close();
-    });
+    wireDelete(
+      dialog.querySelector<HTMLButtonElement>(".delete")!,
+      name,
+      () => {
+        this.remove(name());
+        dialog.close();
+      },
+    );
     dialog.querySelector(".back button")!.addEventListener("click", (e) => {
       e.preventDefault();
       dialog.close();
@@ -203,7 +223,9 @@ class Gallery {
     this.isGetting = true;
     const have = this.items();
     // A row asks only for what is left below its cap, so it never runs past it.
-    const limit = this.strip ? Math.min(PER_PAGE, STRIP_MAX - have.length) : PER_PAGE;
+    const limit = this.strip
+      ? Math.min(PER_PAGE, STRIP_MAX - have.length)
+      : PER_PAGE;
     const d = this.tiles.dataset;
     let page: File[];
     try {
@@ -226,7 +248,8 @@ class Gallery {
         this.tiles.insertBefore(tile, end);
         this.wire(tile);
       }
-    this.isDone = page.length < limit || (this.strip && this.items().length >= STRIP_MAX);
+    this.isDone =
+      page.length < limit || (this.strip && this.items().length >= STRIP_MAX);
     this.isGetting = false;
     this.showTicks();
     // Still intersecting after a short page fires nothing, so look again.
@@ -244,7 +267,16 @@ class Gallery {
       const check = tile.querySelector(".check");
       check?.setAttribute("aria-checked", String(ticked));
       if (check)
-        tile.querySelector(".pic")!.setAttribute("aria-label", selected.size > 0 ? (ticked ? "選ぶのをやめる" : "選ぶ") : "画像タグをコピー");
+        tile
+          .querySelector(".pic")!
+          .setAttribute(
+            "aria-label",
+            selected.size > 0
+              ? ticked
+                ? "選ぶのをやめる"
+                : "選ぶ"
+              : "画像タグをコピー",
+          );
     }
   }
 }
@@ -258,7 +290,8 @@ function tickContent(): Node[] {
 // One move request takes at most MOVE_MAX, so ticking stops there.
 function toggle(name: string) {
   if (selected.has(name)) selected.delete(name);
-  else if (selected.size >= MOVE_MAX) setMessage(`一度に選べるのは${MOVE_MAX}枚までです`);
+  else if (selected.size >= MOVE_MAX)
+    setMessage(`一度に選べるのは${MOVE_MAX}枚までです`);
   else selected.add(name);
   changed();
 }
@@ -284,7 +317,11 @@ export function clearSelection() {
 }
 
 /** It cannot be undone, so the first click only arms it and any other click disarms it. */
-function wireDelete(button: HTMLButtonElement, name: () => string, onDeleted: () => void) {
+function wireDelete(
+  button: HTMLButtonElement,
+  name: () => string,
+  onDeleted: () => void,
+) {
   const icon = button.innerHTML;
   const press = armOnce(button, (armed) => {
     button.classList.toggle("armed", armed);
@@ -319,17 +356,23 @@ function showEmpty() {
 /** The tiles leaving for another folder; set by folders.ts on /mine. */
 let openMove: (files: File[]) => void = () => {};
 export const setMoveOpener = (fn: (files: File[]) => void) => (openMove = fn);
+/** Opens the move dialog for these, as a tile's own button does. */
+export const moveFiles = (files: File[]) => openMove(files);
 
 /** The ticked files, for the bar's move. */
 export const selectedFiles = (): File[] =>
-  galleries.flatMap((g) => g.items().map(fileOf)).filter((f) => selected.has(f.name));
+  galleries
+    .flatMap((g) => g.items().map(fileOf))
+    .filter((f) => selected.has(f.name));
 
 /** After a move: tiles that no longer belong in the folder shown leave it. */
 export function moved(names: Set<string>, to: number | null) {
   for (const name of names) selected.delete(name);
   for (const g of galleries) {
     const folder = g.tiles.dataset.folder ?? "";
-    const stays = folder === "" || (folder === "none" ? to === null : String(to) === folder);
+    const stays =
+      folder === "" ||
+      (folder === "none" ? to === null : String(to) === folder);
     for (const t of g.items()) {
       if (!names.has(t.dataset.name ?? "")) continue;
       if (!stays) t.remove();
@@ -341,10 +384,24 @@ export function moved(names: Set<string>, to: number | null) {
   showEmpty();
 }
 
-export function startGalleries() {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-gallery]")) galleries.push(new Gallery(el));
-  // A dialog's own Escape closes it; leave the ticks alone then.
+/** Once per visit. A dialog's own Escape closes it; leave the ticks alone then. */
+export function startGalleriesOnce() {
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && selected.size > 0 && !document.querySelector("dialog[open]")) clearSelection();
+    if (
+      e.key === "Escape" &&
+      selected.size > 0 &&
+      !document.querySelector("dialog[open]")
+    )
+      clearSelection();
   });
+}
+
+/** Each page: the tiles are new elements, and nothing is ticked yet. */
+export function startGalleries() {
+  galleries.length = 0;
+  selected.clear();
+  listener = () => {};
+  openMove = () => {};
+  for (const el of document.querySelectorAll<HTMLElement>("[data-gallery]"))
+    galleries.push(new Gallery(el));
 }

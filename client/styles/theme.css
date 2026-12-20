@@ -1,6 +1,7 @@
-/* From lib/components/ThemeToggle.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="theme"]) to ([data-c]) {
-svg {
+/* From src/lib/components/ThemeToggle.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="theme"]) to ([data-c]:not([data-c="theme"])) {
+  svg:not(._):where(:scope),
+  :where(:scope) svg:not(._) {
     width: 1.25rem;
     height: 1.25rem;
     /* 切り替えたら印が回りながら入れ替わる */
@@ -9,8 +10,8 @@ svg {
 }
 
 @keyframes theme-spin {
-    from {
-      opacity: 0;
-      transform: rotate(-90deg) scale(0.6);
-    }
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
   }
+}

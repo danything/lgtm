@@ -1,4 +1,5 @@
-import { MAX_REQUEST_BYTES, mb } from "../src/lib/limits.ts";
+import { MAX_REQUEST_BYTES, mb } from "./limits.ts";
+import { forget } from "./nav.ts";
 
 /** A request that failed, with a message to show as is. */
 export class ApiError extends Error {
@@ -31,6 +32,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     res = await fetch(url, init);
   } catch {
     throw new ApiError(0, "通信できませんでした。接続を確かめてください");
+  } finally {
+    // Pages fetched ahead before or during a change show the old state.
+    if ((init?.method ?? "GET") !== "GET") forget();
   }
   if (!res.ok) throw new ApiError(res.status, await messageOf(res));
   return res.json();
@@ -44,7 +48,10 @@ export const postJson = <T>(url: string, body: unknown, method = "POST") =>
   });
 
 /** Arms on the first click; any other click anywhere disarms (deletes cannot be undone). */
-export function armOnce(button: HTMLElement, onArm: (armed: boolean) => void): () => boolean {
+export function armOnce(
+  button: HTMLElement,
+  onArm: (armed: boolean) => void,
+): () => boolean {
   let armed = false;
   const disarm = () => {
     armed = false;

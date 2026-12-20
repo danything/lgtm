@@ -14,37 +14,9 @@ on:
       - "deploy/**"
 
 jobs:
-  # lint と型は check.yml が見る。ここは wasm とモデルが要るテストだけ
-  test:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    if: github.head_ref != 'bump-lgtm-image'
-    steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - run: bun i --frozen-lockfile
-      # The model and the server's WebP reader, as scripts/build-wasm.sh puts
-      # them, so infer.test.ts also runs CLIP (it skips without them). From the
-      # build job's cache; this job only reads it.
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: wasm-out
-          outputs: type=local,dest=/tmp/wasm
-          cache-from: type=gha
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: model
-          outputs: type=local,dest=model
-          cache-from: type=gha
-      - run: cp /tmp/wasm/* src/lib/lgtm/vendor/ && cp /tmp/wasm/webp-node.wasm model/
-      - run: bun run test
-
-  # Converts a PNG and a GIF in Chromium with the built wasm: an emsdk update
-  # can still compile and yet make a wasm that fails in the browser.
+  # The .NET tests (CLIP included), the image, and the image at work: an upload
+  # grouped with the model, and conversion in Chromium with the built wasm (an
+  # emsdk update can compile and yet make a wasm that fails in the browser).
   build:
     runs-on: ubuntu-latest
     permissions:
@@ -55,6 +27,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - uses: docker/build-push-action@v7
         with:
@@ -70,60 +49,27 @@ jobs:
       # The lockfile pins @playwright/test, so the browser matches it.
       - run: bun i --frozen-lockfile
 
-      # data/ from here, with an account signed in, for the grouping check.
+      # An account signed in for the grouping check, written as the image's user
+      # once the app has made its DB.
       - name: Start the app
         run: |
           mkdir -m 777 /tmp/data
-          DB_PATH=/tmp/data/lgtm.db bun tests/group-upload.ts seed
-          chmod 666 /tmp/data/lgtm.db
           docker run -d --name app -p 3000:3000 -e ORIGIN=http://localhost:3000 \
             -v /tmp/data:/usr/src/app/data lgtm:ci
-          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done'
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:3000/api/health; do sleep 1; done'
+          docker run --rm --user 1000:1000 -v /tmp/data:/data -v "$PWD/tests:/tests:ro" -e DB_PATH=/data/lgtm.db \
+            oven/bun:1.5.0-slim bun /tests/e2e/group-upload.ts seed
 
-      # As the image's own user: a root-only model file once left grouping off.
-      # Through an upload and the worker it wakes, so a build that leaves the
-      # worker or onnxruntime out fails here.
+      # As the image's own user, through an upload and the worker it wakes, so a
+      # build that leaves onnxruntime or libwebp out fails here.
       - name: Group an upload with the model
-        run: bun tests/group-upload.ts
+        run: bun tests/e2e/group-upload.ts
 
       - run: bunx playwright install --with-deps chromium
 
       - name: Convert images in the browser
         run: bunx playwright test
 
-      - name: App logs
-        if: failure()
-        run: docker logs app
-
-  # The .NET server that is to replace the Bun one (dotnet/): its tests, with
-  # CLIP against the embedding Bun stored, then the Native AOT image.
-  dotnet:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    if: github.head_ref != 'bump-lgtm-image'
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: dotnet/Dockerfile
-          target: test
-          cache-from: type=gha,scope=dotnet
-          cache-to: type=gha,scope=dotnet,mode=max
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: dotnet/Dockerfile
-          cache-from: type=gha,scope=dotnet
-          load: true
-          tags: lgtm-dotnet:ci
-      # A library left out of the image only shows when it starts.
-      - name: Start the image
-        run: |
-          docker run -d --name app -p 3000:3000 lgtm-dotnet:ci
-          timeout 30 sh -c 'until curl -sf -o /dev/null http://localhost:3000/api/health; do sleep 1; done'
       - name: App logs
         if: failure()
         run: docker logs app

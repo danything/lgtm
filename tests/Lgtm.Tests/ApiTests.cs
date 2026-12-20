@@ -139,4 +139,28 @@ public sealed class ApiTests(TestContext testContext)
         Assert.AreEqual(HttpStatusCode.PermanentRedirect, res.StatusCode);
         Assert.AreEqual("../health?a=1", res.Headers.Location!.ToString());
     }
+
+    [TestMethod]
+    public async Task ServesPagesAndTheirStatuses()
+    {
+        await using var s = await Server.Start(testContext.CancellationToken);
+        var cancel = testContext.CancellationToken;
+        var top = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/"), cancel);
+        Assert.AreEqual(HttpStatusCode.OK, top.StatusCode);
+        Assert.AreEqual("text/html", top.Content.Headers.ContentType!.MediaType);
+        var html = await top.Content.ReadAsStringAsync(cancel);
+        Assert.Contains("<main data-c=\"layout\">", html);
+        Assert.Contains("href=\"/mine\"", html);
+
+        // Signed out, /mine goes to the top; /admin and unknown paths are the 404 page.
+        var mine = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/mine", cookie: ""), cancel);
+        Assert.AreEqual(HttpStatusCode.TemporaryRedirect, mine.StatusCode);
+        Assert.AreEqual("/", mine.Headers.Location!.OriginalString);
+        var admin = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/admin"), cancel);
+        Assert.AreEqual(HttpStatusCode.NotFound, admin.StatusCode);
+        Assert.Contains("Not found", await admin.Content.ReadAsStringAsync(cancel));
+        var nope = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/nope"), cancel);
+        Assert.AreEqual(HttpStatusCode.NotFound, nope.StatusCode);
+        Assert.Contains("Not Found", await nope.Content.ReadAsStringAsync(cancel));
+    }
 }

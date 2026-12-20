@@ -152,7 +152,6 @@ test("wasm converts a PNG, a GIF and a HEIC to WebP", async ({ page }) => {
   const errors: string[] = [];
   const wasm: number[] = [];
   const wasmUrls: string[] = [];
-  const scripts: Promise<{ url: string; body: string }>[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
@@ -169,33 +168,16 @@ test("wasm converts a PNG, a GIF and a HEIC to WebP", async ({ page }) => {
       wasm.push(r.status());
       wasmUrls.push(url);
     }
-    if (url.endsWith(".js") && r.ok())
-      scripts.push(
-        r.text().then(
-          (body) => ({ url, body }),
-          // A body that cannot be read (a redirect, a cancelled load) only
-          // means that script is not searched.
-          () => ({ url, body: "" }),
-        ),
-      );
   });
 
   await page.goto(BASE_URL);
   await page.waitForLoadState("networkidle");
 
-  // The worker URLs as the bundle names them; the layout's Upload pulls in
-  // the chunk that holds them even when signed out.
-  const find = (name: string, all: { url: string; body: string }[]) => {
-    for (const { url, body } of all) {
-      const m = body.match(
-        new RegExp(`["'\`]([^"'\`]*${name}\\.worker-[\\w-]+\\.js)["'\`]`),
-      );
-      if (m) return new URL(m[1], url).href;
-    }
-    throw new Error(`${name} worker not found in the loaded scripts`);
+  // The workers are bundles of their own beside app.js.
+  const workers = {
+    decode: `${BASE_URL}/client/decode.worker.js`,
+    encode: `${BASE_URL}/client/encode.worker.js`,
   };
-  const all = await Promise.all(scripts);
-  const workers = { decode: find("decode", all), encode: find("encode", all) };
 
   // A PNG over 960px wide: decoded by the browser, fitted within 960px,
   // encoded by libwebp.
@@ -230,7 +212,7 @@ test("wasm converts a PNG, a GIF and a HEIC to WebP", async ({ page }) => {
   // A HEIC (libheif's tests/data/rainbow-451x461.heic, LGPL-3.0): decoded by
   // the lazily loaded libheif module, which Chromium cannot do natively.
   const heic = new Uint8Array(
-    readFileSync(new URL("./fixtures/rainbow-451x461.heic", import.meta.url)),
+    readFileSync(new URL("../fixtures/rainbow-451x461.heic", import.meta.url)),
   );
   const { corner: _heicCorner, ...still } = await convert(page, workers, heic);
   expect(still).toEqual({

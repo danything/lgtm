@@ -1,18 +1,20 @@
-/* From lib/components/SignInButton.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="sign-in"]) to ([data-c]) {
-/* ヘッダーの中なので塗らず、太字と GitHub の印だけ */
-svg {
+/* From src/lib/components/SignInButton.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="sign-in"]) to ([data-c]:not([data-c="sign-in"])) {
+  /* ヘッダーの中なので塗らず、太字と GitHub の印だけ */
+  svg:not(._):where(:scope),
+  :where(:scope) svg:not(._) {
     width: 1.125rem;
     height: 1.125rem;
     flex: 0 0 auto;
     fill: currentColor;
   }
-/*
+  /*
    * 狭い画面では GitHub の印と「ログイン」だけ。何で入るかは印が示し、
    * 読み上げは「GitHubでログイン」のまま
    */
-@media (max-width: 559.98px) {
-.via {
+  @media (max-width: 559.98px) {
+    .via:not(._):where(:scope),
+    :where(:scope) .via:not(._) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -20,5 +22,5 @@ svg {
       clip-path: inset(50%);
       white-space: nowrap;
     }
-}
+  }
 }

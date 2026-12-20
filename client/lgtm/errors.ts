@@ -1,4 +1,4 @@
-import { MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, mb } from "#lib/limits.js";
+import { MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, mb } from "../limits.ts";
 
 export type FailKind =
   /** Not a picture format we know. */

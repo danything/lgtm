@@ -2,17 +2,12 @@
 
 case "$1" in
   "i")
-    ./scripts/build-wasm.sh
-    docker compose run --rm lgtm i
-    docker compose up
+    docker compose up --build
     ;;
-  "b")
-    docker compose exec lgtm bash
+  "t")
+    docker build --target test .
     ;;
-  "c")
-  docker compose exec lgtm bun run check
-  ;;
   *)
-    echo "i b c"
+    echo "i t"
     ;;
 esac

@@ -1,25 +1,29 @@
-/* From lib/components/Upload.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="upload"]) to ([data-c]) {
-/* ボタンから開くので、入力欄そのものは出さない */
-input {
+/* From src/lib/components/Upload.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="upload"]) to ([data-c]:not([data-c="upload"])) {
+  /* ボタンから開くので、入力欄そのものは出さない */
+  input:not(._):where(:scope),
+  :where(:scope) input:not(._) {
     display: none;
   }
-svg {
+  svg:not(._):where(:scope),
+  :where(:scope) svg:not(._) {
     width: 1.125rem;
     height: 1.125rem;
   }
-/*
+  /*
    * 狭い画面ではほかのアイコンと同じ 2.5rem の円。＋の印だけ、作っている
    * あいだは数字だけにして幅を変えない。名前は読み上げに残す
    */
-@media (max-width: 559.98px) {
-button {
+  @media (max-width: 559.98px) {
+    button:not(._):where(:scope),
+    :where(:scope) button:not(._) {
       width: var(--ui-btn-h);
       padding: 0;
     }
-}
-@media (max-width: 559.98px) {
-.label {
+  }
+  @media (max-width: 559.98px) {
+    .label:not(._):where(:scope),
+    :where(:scope) .label:not(._) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -27,25 +31,29 @@ button {
       clip-path: inset(50%);
       white-space: nowrap;
     }
-}
-@media (max-width: 559.98px) {
-.spin {
+  }
+  @media (max-width: 559.98px) {
+    .spin:not(._):where(:scope),
+    :where(:scope) .spin:not(._) {
       display: none;
     }
-}
-@media (max-width: 559.98px) {
-button .pct {
+  }
+  @media (max-width: 559.98px) {
+    button:not(._):where(:scope) .pct:not(._),
+    :where(:scope) button:not(._) .pct:not(._) {
       min-width: 0;
       font-size: var(--ui-text-xs);
     }
-}
-/* 数字でボタンの幅が揺れないよう、等幅で "100%" の幅を取っておく */
-.pct {
+  }
+  /* 数字でボタンの幅が揺れないよう、等幅で "100%" の幅を取っておく */
+  .pct:not(._):where(:scope),
+  :where(:scope) .pct:not(._) {
     min-width: 4ch;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
-.veil {
+  .veil:not(._):where(:scope),
+  :where(:scope) .veil:not(._) {
     pointer-events: none;
     z-index: 50;
     position: fixed;
@@ -54,7 +62,8 @@ button .pct {
     padding: 0.75rem;
     animation: ui-fade 160ms var(--ui-ease) both;
   }
-.frame {
+  .frame:not(._):where(:scope),
+  :where(:scope) .frame:not(._) {
     display: grid;
     place-items: center;
     width: 100%;
@@ -72,7 +81,7 @@ button .pct {
 }
 
 @keyframes frame-breathe {
-    50% {
-      border-color: color-mix(in srgb, var(--pico-primary) 45%, transparent);
-    }
+  50% {
+    border-color: color-mix(in srgb, var(--pico-primary) 45%, transparent);
   }
+}

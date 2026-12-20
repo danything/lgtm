@@ -1,4 +1,4 @@
-import { MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES } from "#lib/limits.js";
+import { MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES } from "../limits.ts";
 
 import { ConvertError, UnsupportedBrowserError } from "./errors";
 import type { Connect, FromEncoder, Job, Result } from "./protocol";
@@ -21,6 +21,21 @@ const supported = () =>
   typeof WebAssembly !== "undefined" &&
   WebAssembly.validate(SIMD_PROBE);
 
+/**
+ * The workers are their own bundles beside app.js (bun build, in the Dockerfile),
+ * asked for with app.js's own ?v= so one rollout swaps them all.
+ */
+const worker = (name: string) =>
+  new Worker(
+    new URL(
+      `./${name}.worker.js${new URL(import.meta.url).search}`,
+      import.meta.url,
+    ),
+    {
+      type: "module",
+    },
+  );
+
 const nameOf = (file: Blob) => (file instanceof File ? file.name : "");
 
 /**
@@ -36,12 +51,8 @@ export async function makeLgtm(
   const big = files.find((f) => f.size > MAX_SOURCE_BYTES);
   if (big) throw new ConvertError("too-large", nameOf(big));
 
-  const decoder = new Worker(new URL("./decode.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  const encoder = new Worker(new URL("./encode.worker.ts", import.meta.url), {
-    type: "module",
-  });
+  const decoder = worker("decode");
+  const encoder = worker("encode");
   const { port1, port2 } = new MessageChannel();
   decoder.postMessage({ type: "connect", port: port1 } satisfies Connect, [
     port1,

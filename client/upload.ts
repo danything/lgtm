@@ -1,10 +1,10 @@
-import { api, ApiError } from "#lib/api.js";
+import { api, ApiError } from "./api.ts";
 import {
   ConvertError,
   convertMessage,
   makeLgtm,
   UnsupportedBrowserError,
-} from "#lib/lgtm/index.js";
+} from "./lgtm/index.ts";
 
 /** Converts in the browser, uploads, and answers with the stored names. */
 export async function uploadPictures(

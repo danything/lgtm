@@ -1,10 +1,11 @@
-/* From lib/components/GroupBar.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="group-bar"]) to ([data-c]) {
-/*
+/* From src/lib/components/GroupBar.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="group-bar"]) to ([data-c]:not([data-c="group-bar"])) {
+  /*
    * ヘッダーと同じ浮いた面 (形と色は +layout.svelte の変数)。ヘッダーの下に
    * 少し空けて貼り付く。左右は親の余白を戻してヘッダーの端にそろえる
    */
-.sticky {
+  .sticky:not(._):where(:scope),
+  :where(:scope) .sticky:not(._) {
     position: sticky;
     z-index: 30;
     /* ヘッダーとの隙間は上の端の隙間の半分。同じでは間が空いて見えた */
@@ -20,31 +21,35 @@
       background-color 240ms var(--ui-ease),
       box-shadow 240ms var(--ui-ease);
   }
-/* ヘッダーと同じく、一番上では平らで、巻き始めに面と影が付く */
-@supports (animation-timeline: scroll()) {
-@media (prefers-reduced-motion: no-preference) {
-.sticky {
+  /* ヘッダーと同じく、一番上では平らで、巻き始めに面と影が付く */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sticky:not(._):where(:scope),
+      :where(:scope) .sticky:not(._) {
         background-color: transparent;
         box-shadow: none;
         animation: ui-lift linear both;
         animation-timeline: scroll(root);
         animation-range: 0 3rem;
       }
-}
-}
-/* 狭い画面では折り返さず横に流す */
-.bar {
+    }
+  }
+  /* 狭い画面では折り返さず横に流す */
+  .bar:not(._):where(:scope),
+  :where(:scope) .bar:not(._) {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     overflow-x: auto;
     scrollbar-width: none;
   }
-.sub {
+  .sub:not(._):where(:scope),
+  :where(:scope) .sub:not(._) {
     border-top: 1px solid var(--ui-line);
   }
-/* 押せる高さは 44px (2.75rem) */
-.chip {
+  /* 押せる高さは 44px (2.75rem) */
+  .chip:not(._):where(:scope),
+  :where(:scope) .chip:not(._) {
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
@@ -59,15 +64,18 @@
     white-space: nowrap;
     transition: background-color var(--ui-duration) var(--ui-ease);
   }
-.chip:hover {
+  .chip:hover:not(._):where(:scope),
+  :where(:scope) .chip:hover:not(._) {
     background: var(--ui-hover-soft);
   }
-.chip.on {
+  .chip.on:not(._):where(:scope),
+  :where(:scope) .chip.on:not(._) {
     color: var(--ui-primary-text);
     font-weight: 700;
   }
-/* ヘッダーのタブと同じ印。線は押す範囲の内側に引き、真ん中から伸びる */
-.chip.on::after {
+  /* ヘッダーのタブと同じ印。線は押す範囲の内側に引き、真ん中から伸びる */
+  .chip.on:not(._):where(:scope)::after,
+  :where(:scope) .chip.on:not(._)::after {
     position: absolute;
     inset-inline: 0.875rem;
     bottom: 0.3rem;
@@ -77,7 +85,8 @@
     content: "";
     animation: ui-grow 260ms var(--ui-ease-out) both;
   }
-.count {
+  .count:not(._):where(:scope),
+  :where(:scope) .count:not(._) {
     color: var(--ui-muted);
     font-size: var(--ui-text-xs);
     font-weight: 400;

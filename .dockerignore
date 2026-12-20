@@ -1,7 +1,6 @@
 # イメージに要らないもの (キャッシュを崩さないためにも外す)
 node_modules
 .env*
-.svelte-kit
 build
 .git
 .github
@@ -11,21 +10,18 @@ deploy
 data
 images
 model
-tests
 test-results
 playwright-report
 *.md
 docs
+scripts
 s.sh
-LICENSE
 renovate.json
 compose*.yml
 playwright.config.ts
+tests/e2e
 # Dockerfile の wasm の段が作る (手元の古いものを持ち込まない)
-src/lib/lgtm/vendor/*.js
-src/lib/lgtm/vendor/*.wasm
-# The .NET tests read the fixtures; the image carries the licence
-!tests/fixtures
-!LICENSE
+client/lgtm/vendor/*.js
+client/lgtm/vendor/*.wasm
 **/bin
 **/obj

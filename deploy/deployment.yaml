@@ -37,7 +37,7 @@ spec:
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-      # preStop (5s) + SHUTDOWN_TIMEOUT (30s, honoured by adapter-bun), plus room.
+      # preStop (5s) + SHUTDOWN_TIMEOUT (30s), plus room.
       terminationGracePeriodSeconds: 45
       containers:
         - name: lgtm
@@ -82,7 +82,7 @@ spec:
               port: 3000
             periodSeconds: 10
             failureThreshold: 6
-          # The server keeps a quantized CLIP ViT-B/32 ONNX session in a worker and
+          # The server keeps a quantized CLIP ViT-B/32 ONNX session on a worker thread and
           # builds an in-memory snapshot of stored embeddings during regrouping.
           # Allow room for model inference and image decode bursts.
           resources:
@@ -103,15 +103,9 @@ spec:
             # that a granted admin can always be undone. Empty means nobody.
             - name: ADMIN_GH_LOGINS
               value: "5ym"
-            # Read by adapter-bun: finish serving in-flight requests before
-            # exiting. Must stay under terminationGracePeriodSeconds above.
+            # Finish serving in-flight requests before exiting. Must stay under terminationGracePeriodSeconds above.
             - name: SHUTDOWN_TIMEOUT
               value: "30"
-            - name: HASH
-              valueFrom:
-                secretKeyRef:
-                  name: lgtm-secrets
-                  key: hash
             - name: GITHUB_CLIENT_ID
               valueFrom:
                 secretKeyRef:

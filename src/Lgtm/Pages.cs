@@ -67,7 +67,7 @@ internal static class Pages
 
     public static void Map(WebApplication app)
     {
-        app.MapGet("/", (HttpContext http, Settings settings, Accounts accounts, Images images) =>
+        app.MapGet("/", IResult (HttpContext http, Settings settings, Accounts accounts, Images images) =>
         {
             var req = http.Request;
             var wkey = req.Cookies["key"];
@@ -81,7 +81,7 @@ internal static class Pages
             // The top shows 人's scenes too, beside its row, so they are not hidden.
             var scenes = group == "person" || (group is null && q is null) ? images.SceneSections(q) : [];
             var origin = App.Origin(http, settings);
-            var jsonLd = System.Text.Json.JsonSerializer.Serialize(new JsonLd(origin + "/", TopDescription), App.Json.JsonLd);
+            var jsonLd = JsonLd(origin + "/");
             var layout = Layout(http, settings, accounts, TopTitle, TopDescription, jsonLd: jsonLd);
             var oneGroup = group == "all" ? null : group;
             TopModel Model(long? found, List<string> popular, List<ImageItem> list, List<TopRow> rows) =>
@@ -116,7 +116,7 @@ internal static class Pages
             ]));
         });
 
-        app.MapGet("/mine", (HttpContext http, Settings settings, Accounts accounts, Folders folders, Images images) =>
+        app.MapGet("/mine", IResult (HttpContext http, Settings settings, Accounts accounts, Folders folders, Images images) =>
         {
             var wkey = http.Request.Cookies["key"];
             // The header does not offer this page signed out either.
@@ -129,7 +129,7 @@ internal static class Pages
                 images.Get(0, Limits.FirstLimit, true, wkey, folder)));
         });
 
-        app.MapGet("/admin", (HttpContext http, Settings settings, Accounts accounts) =>
+        app.MapGet("/admin", IResult (HttpContext http, Settings settings, Accounts accounts) =>
         {
             // 404 rather than 403: there is no reason to tell anyone this page is here.
             if (!accounts.IsAdmin(http.Request.Cookies["key"])) return NotFound(http, settings, accounts);
@@ -137,11 +137,39 @@ internal static class Pages
         });
     }
 
-    public static IResult NotFound(HttpContext http, Settings settings, Accounts accounts)
+    // The messages are the old ones: SvelteKit's own for an unknown path, the app's for /admin.
+    public static IResult NotFound(HttpContext http, Settings settings, Accounts accounts, string message = "Not found")
     {
-        var page = Slices.Error.Create(new ErrorModel(Layout(http, settings, accounts, "404", noIndex: true), 404, "Not found"));
+        var page = Slices.Error.Create(new ErrorModel(Layout(http, settings, accounts, "404", noIndex: true), 404, message));
         page.StatusCode = 404;
         return page;
+    }
+
+    /// <summary>The structured data that asks search engines to show the site's name and the app's kind.</summary>
+    private static string JsonLd(string url)
+    {
+        using var buffer = new MemoryStream();
+        using (var w = new System.Text.Json.Utf8JsonWriter(buffer, new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            w.WriteStartObject();
+            w.WriteString("@context", "https://schema.org");
+            w.WriteString("@type", "WebApplication");
+            w.WriteString("name", "LGTM");
+            w.WriteString("alternateName", "LGTM画像ジェネレーター");
+            w.WriteString("url", url);
+            w.WriteString("description", TopDescription);
+            w.WriteString("applicationCategory", "DeveloperApplication");
+            w.WriteString("operatingSystem", "Any");
+            w.WriteString("inLanguage", "ja");
+            w.WriteStartObject("offers");
+            w.WriteString("@type", "Offer");
+            w.WriteString("price", "0");
+            w.WriteString("priceCurrency", "JPY");
+            w.WriteEndObject();
+            w.WriteEndObject();
+        }
+        // Inside <script>, so no "</" may close it early.
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray()).Replace("</", "<\\/", StringComparison.Ordinal);
     }
 
     // Japanese style for the admin page: 1,234 and 2026/12/20 9:05 in JST.
@@ -156,25 +184,6 @@ internal static class Pages
 
 public sealed record ErrorModel(LayoutModel Layout, int Status, string Message);
 
-/// <summary>The structured data that asks search engines to show the app's kind.</summary>
-public sealed record JsonLd(string Url, string Description)
-{
-    [System.Text.Json.Serialization.JsonPropertyName("@context")] public string Context => "https://schema.org";
-    [System.Text.Json.Serialization.JsonPropertyName("@type")] public string Type => "WebApplication";
-    public string Name => "LGTM";
-    public string AlternateName => "LGTM画像ジェネレーター";
-    public string ApplicationCategory => "DeveloperApplication";
-    public string OperatingSystem => "Any";
-    public string InLanguage => "ja";
-    public Offer Offers => new();
-}
-
-public sealed record Offer
-{
-    [System.Text.Json.Serialization.JsonPropertyName("@type")] public string Type => "Offer";
-    public string Price => "0";
-    public string PriceCurrency => "JPY";
-}
 
 public sealed record TileModel(ImageItem File, int Index, bool Strip, bool Selectable);
 
@@ -182,5 +191,5 @@ public sealed record TileModel(ImageItem File, int Index, bool Strip, bool Selec
 public sealed record GalleryModel(List<ImageItem> Items, bool Find = false, string? Group = null, string? Scene = null, string? Q = null,
     bool Strip = false, bool Selectable = false, FolderFilter? Folder = null)
 {
-    public string FolderParam => Folder is { None: true } ? "none" : Folder?.Id?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    public string FolderParam => Folder is { None: true } ? "none" : Folder?.Id?.ToString(CultureInfo.InvariantCulture) ?? "";
 }

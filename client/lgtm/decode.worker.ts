@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
 // Decodes a picture, fits it within MAX_SIDE and stamps LGTM on every frame,
 // streaming each frame to the encoder while making the next.
-import { MAX_SIDE } from "#lib/limits.js";
+import { MAX_SIDE } from "../limits.ts";
 
-import lgtmUrl from "../assets/lgtm.webp?url";
+import lgtmUrl from "../../src/Lgtm/Groups/lgtm.webp" with { type: "file" };
 import { ConvertError } from "./errors";
 import { loadHeif } from "./heif";
 import type { Ack, Connect, Job, ToEncoder } from "./protocol";

@@ -1,37 +1,45 @@
-/* From routes/admin/+page.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="admin"]) to ([data-c]) {
-.page {
+/* From src/routes/admin/+page.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="admin"]) to ([data-c]:not([data-c="admin"])) {
+  .page:not(._):where(:scope),
+  :where(:scope) .page:not(._) {
     padding-block: 0.75rem 2rem;
   }
-/* ---- 件数。1 つずつ件の面に乗せ、線では分けない ---- */
-.counts {
+  /* ---- 件数。1 つずつ件の面に乗せ、線では分けない ---- */
+  .counts:not(._):where(:scope),
+  :where(:scope) .counts:not(._) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
     gap: 0.5rem;
     margin-bottom: 1.5rem;
   }
-.count {
+  .count:not(._):where(:scope),
+  :where(:scope) .count:not(._) {
     padding: 1rem 1.25rem;
     animation: ui-rise 480ms var(--ui-ease-out) both;
   }
-.count:nth-child(2) {
+  .count:nth-child(2):not(._):where(:scope),
+  :where(:scope) .count:nth-child(2):not(._) {
     animation-delay: 60ms;
   }
-.count:nth-child(3) {
+  .count:nth-child(3):not(._):where(:scope),
+  :where(:scope) .count:nth-child(3):not(._) {
     animation-delay: 120ms;
   }
-.lab {
+  .lab:not(._):where(:scope),
+  :where(:scope) .lab:not(._) {
     color: var(--ui-muted);
     font-size: var(--ui-text-xs);
   }
-.val {
+  .val:not(._):where(:scope),
+  :where(:scope) .val:not(._) {
     font-size: 2rem;
     font-weight: 700;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }
-/* まとまりは線ではなく余白と見出しで分ける */
-.heading {
+  /* まとまりは線ではなく余白と見出しで分ける */
+  .heading:not(._):where(:scope),
+  :where(:scope) .heading:not(._) {
     margin: 1.5rem 0 0.25rem;
     padding-inline: 0.75rem;
     font-size: var(--ui-text-sm);

@@ -1,23 +1,32 @@
 /**
- * The built image's grouping: an upload wakes the CLIP worker inside the
- * executable, which runs onnxruntime's native build from beside it, and the
- * picture lands in a group on the top page. `seed`, before the app starts,
+ * The built image's grouping: an upload wakes the grouping worker, which runs
+ * onnxruntime's native library from beside the executable, and the picture
+ * lands in a group on the top page. `seed`, after the app has made its DB,
  * signs an account in by writing it into the DB at DB_PATH (the app's data/).
  * Without an argument it checks against BASE_URL (default localhost:3000).
  */
 import { readFileSync } from "node:fs";
 
-import { GROUPS } from "../src/lib/groups";
+import { Database } from "bun:sqlite";
+
+const GROUPS = [
+  "person",
+  "food",
+  "anime",
+  "screen",
+  "cat",
+  "dog",
+  "animal",
+  "other",
+];
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const cookie = "key=ci";
 
 if (process.argv[2] === "seed") {
-  const { default: db } = await import("../src/lib/server/db");
-  db().run(
-    "INSERT INTO ghUser (key, githubId, login) VALUES ('ci', '0', 'ci')",
-  );
-  db().close();
+  const db = new Database(process.env.DB_PATH ?? "data/lgtm.db");
+  db.run("INSERT INTO ghUser (key, githubId, login) VALUES ('ci', '0', 'ci')");
+  db.close();
   process.exit(0);
 }
 
@@ -37,7 +46,7 @@ if (!up.ok) throw new Error(`upload: ${up.status} ${await up.text()}`);
 const [name] = ((await up.json()) as { files: string[] }).files;
 
 for (const until = Date.now() + 60_000; Date.now() < until;) {
-  for (const { key } of GROUPS) {
+  for (const key of GROUPS) {
     const r = await fetch(`${BASE_URL}/lgtm/images?group=${key}`);
     if (!r.ok) throw new Error(`images: ${r.status}`);
     if (((await r.json()) as { name: string }[]).some((i) => i.name === name)) {

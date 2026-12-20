@@ -6,7 +6,7 @@ let instance: Promise<HeifWasm> | undefined;
 export const loadHeif = () => {
   instance ??= Promise.all([
     import("./vendor/heif-wasm.js"),
-    import("./vendor/heif-wasm.wasm?url"),
+    import("./vendor/heif-wasm.wasm", { with: { type: "file" } }),
   ])
     .then(([{ default: factory }, { default: url }]) =>
       factory({ locateFile: () => url }),

@@ -1,19 +1,21 @@
-/* From lib/components/Gallery.svelte: Svelte's scoped styles as @scope. */
-@scope ([data-c="gallery"]) to ([data-c]) {
-/* 画像の上の操作は塗らず、消えていく影に白で置く (denpa の docs/design.md「映像の上の操作」) */
-/* ---- 一覧 ---- */
-.tiles {
+/* From src/lib/components/Gallery.svelte: Svelte's scoped styles as @scope. */
+@scope ([data-c="gallery"]) to ([data-c]:not([data-c="gallery"])) {
+  /* 画像の上の操作は塗らず、消えていく影に白で置く (denpa の docs/design.md「映像の上の操作」) */
+  /* ---- 一覧 ---- */
+  .tiles:not(._):where(:scope),
+  :where(:scope) .tiles:not(._) {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     /* 上の帯との間もタイル同士の間と同じ幅にする */
     padding-block: 0.5rem;
   }
-/*
+  /*
    * トップのグループの段。横に流し、続きは端に近づくと読む。左右は親の余白
    * (--wrap-pad) を戻して画面の端まで流し、止まる位置と頭は見出しにそろえる
    */
-.tiles.strip {
+  .tiles.strip:not(._):where(:scope),
+  :where(:scope) .tiles.strip:not(._) {
     flex-wrap: nowrap;
     margin-inline: calc(-1 * var(--wrap-pad, 0px));
     overflow-x: auto;
@@ -23,17 +25,20 @@
     scrollbar-width: thin;
     padding: 0 var(--wrap-pad, 0px) 0.5rem;
   }
-.strip .tile {
+  .strip:not(._):where(:scope) .tile:not(._),
+  :where(:scope) .strip:not(._) .tile:not(._) {
     flex: 0 0 auto;
     height: 9.5rem;
     scroll-snap-align: start;
   }
-/* 続きを読む合図。幅は無いのと同じ */
-.end {
+  /* 続きを読む合図。幅は無いのと同じ */
+  .end:not(._):where(:scope),
+  :where(:scope) .end:not(._) {
     flex: 0 0 1px;
     margin-inline-start: -0.5rem;
   }
-.tile {
+  .tile:not(._):where(:scope),
+  :where(:scope) .tile:not(._) {
     position: relative;
     flex-grow: 1;
     max-width: 32rem;
@@ -45,8 +50,9 @@
     animation: ui-rise 520ms var(--ui-ease-out) both;
     animation-delay: calc(var(--i, 0) * 45ms);
   }
-/* 読み込み中は光の筋が流れる */
-.tile::before {
+  /* 読み込み中は光の筋が流れる */
+  .tile:not(._):where(:scope)::before,
+  :where(:scope) .tile:not(._)::before {
     position: absolute;
     inset: 0;
     background: linear-gradient(
@@ -59,8 +65,9 @@
     animation: ui-shine 1.6s linear infinite;
     pointer-events: none;
   }
-/* 画像そのものがボタン。ボタンらしい地・影・形は要らない */
-.pic {
+  /* 画像そのものがボタン。ボタンらしい地・影・形は要らない */
+  .pic:not(._):where(:scope),
+  :where(:scope) .pic:not(._) {
     --pico-background-color: transparent;
     --pico-box-shadow: none;
     display: block;
@@ -70,11 +77,13 @@
     padding: 0;
     cursor: pointer;
   }
-.pic:active {
+  .pic:active:not(._):where(:scope),
+  :where(:scope) .pic:active:not(._) {
     transform: none;
   }
-/* 届いたら少し縮みながら浮かび上がる。乗せるとゆっくり寄る */
-.pic img {
+  /* 届いたら少し縮みながら浮かび上がる。乗せるとゆっくり寄る */
+  .pic:not(._):where(:scope) img:not(._),
+  :where(:scope) .pic:not(._) img:not(._) {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -84,13 +93,15 @@
       opacity 360ms var(--ui-ease-out),
       transform 600ms var(--ui-ease-out);
   }
-/* キーボードで触っているタイルは、角に沿った外側の線 (切れないよう内側に引く) */
-.pic:focus-visible {
+  /* キーボードで触っているタイルは、角に沿った外側の線 (切れないよう内側に引く) */
+  .pic:focus-visible:not(._):where(:scope),
+  :where(:scope) .pic:focus-visible:not(._) {
     outline-offset: -2px;
     border-radius: var(--ui-radius-lg);
   }
-/* 右上の操作。裏に上から消えていく影を敷く */
-.acts {
+  /* 右上の操作。裏に上から消えていく影を敷く */
+  .acts:not(._):where(:scope),
+  :where(:scope) .acts:not(._) {
     display: flex;
     position: absolute;
     inset: 0 0 auto;
@@ -101,10 +112,11 @@
     pointer-events: none;
     transition: opacity var(--ui-duration) var(--ui-ease);
   }
-/* 画像が来るまでは影を敷かない (地の色の上に黒い帯だけが乗って見える) */
-/* 真ん中のカプセル。乗せると「コピー」、押すと同じ場所で「✓ コピーしました」 */
-/* 層の幅で字の長さを選ぶ。タイルそのものを入れ物にすると幅が潰れる */
-.center {
+  /* 画像が来るまでは影を敷かない (地の色の上に黒い帯だけが乗って見える) */
+  /* 真ん中のカプセル。乗せると「コピー」、押すと同じ場所で「✓ コピーしました」 */
+  /* 層の幅で字の長さを選ぶ。タイルそのものを入れ物にすると幅が潰れる */
+  .center:not(._):where(:scope),
+  :where(:scope) .center:not(._) {
     display: grid;
     position: absolute;
     inset: 0;
@@ -113,7 +125,8 @@
     pointer-events: none;
     container-type: inline-size;
   }
-.badge {
+  .badge:not(._):where(:scope),
+  :where(:scope) .badge:not(._) {
     max-width: 100%;
     border-radius: var(--ui-radius-full);
     background: var(--ui-pop);
@@ -129,126 +142,152 @@
       opacity 200ms var(--ui-ease),
       scale 260ms var(--ui-ease-out);
   }
-.badge.done {
+  .badge.done:not(._):where(:scope),
+  :where(:scope) .badge.done:not(._) {
     opacity: 1;
     scale: 1;
   }
-/* 字が入れ替わるときは、中身だけが小さく膨らんで現れる */
-.say {
+  /* 字が入れ替わるときは、中身だけが小さく膨らんで現れる */
+  .say:not(._):where(:scope),
+  :where(:scope) .say:not(._) {
     display: flex;
     align-items: center;
     gap: 0.4rem;
     animation: ui-pop 240ms var(--ui-ease-out) both;
   }
-.say svg {
+  .say:not(._):where(:scope) svg:not(._),
+  :where(:scope) .say:not(._) svg:not(._) {
     flex-shrink: 0;
     width: 1.125rem;
     height: 1.125rem;
   }
-/* 狭いタイルでは字を落として印だけにする */
-@container (max-width: 11rem) {
-.done-text {
+  /* 狭いタイルでは字を落として印だけにする */
+  @container (max-width: 11rem) {
+    .done-text:not(._):where(:scope),
+    :where(:scope) .done-text:not(._) {
       display: none;
     }
-}
-@container (max-width: 7rem) {
-.text {
+  }
+  @container (max-width: 7rem) {
+    .text:not(._):where(:scope),
+    :where(:scope) .text:not(._) {
       display: none;
     }
-}
-@container (max-width: 7rem) {
-.badge {
+  }
+  @container (max-width: 7rem) {
+    .badge:not(._):where(:scope),
+    :where(:scope) .badge:not(._) {
       padding-inline: 0.5rem;
     }
-}
-/* できた印は主の色で、線を描くように現れる */
-.tick {
+  }
+  /* できた印は主の色で、線を描くように現れる */
+  .tick:not(._):where(:scope),
+  :where(:scope) .tick:not(._) {
     color: var(--pico-primary);
     stroke-dasharray: 24;
     animation: badge-tick 360ms var(--ui-ease-out) 60ms both;
   }
-@media (hover: hover) {
-.acts {
+  @media (hover: hover) {
+    .acts:not(._):where(:scope),
+    :where(:scope) .acts:not(._) {
       opacity: 0;
     }
-}
-@media (hover: hover) {
-/* 確定待ちの削除は、指を離しても見えたままにする */
-}
-@media (hover: hover) {
-.tile:hover .badge {
+  }
+  @media (hover: hover) {
+    /* 確定待ちの削除は、指を離しても見えたままにする */
+  }
+  @media (hover: hover) {
+    .tile:hover:not(._):where(:scope) .badge:not(._),
+    :where(:scope) .tile:hover:not(._) .badge:not(._) {
       opacity: 1;
       scale: 1;
     }
-}
-/* ---- まとめて移すための選び ---- */
-/* 左上の丸。触れる画面では常に、マウスでは乗せたときと選んでいる間に見せる */
-.check {
+  }
+  /* ---- まとめて移すための選び ---- */
+  /* 左上の丸。触れる画面では常に、マウスでは乗せたときと選んでいる間に見せる */
+  .check:not(._):where(:scope),
+  :where(:scope) .check:not(._) {
     z-index: 1;
     position: absolute;
     top: 0.375rem;
     left: 0.375rem;
     transition: opacity var(--ui-duration) var(--ui-ease);
   }
-.check .ring {
+  .check:not(._):where(:scope) .ring:not(._),
+  :where(:scope) .check:not(._) .ring:not(._) {
     fill: rgb(0 0 0 / 0.2);
     stroke: var(--ui-on-media);
     transition: fill var(--ui-duration) var(--ui-ease);
   }
-.check .mark {
+  .check:not(._):where(:scope) .mark:not(._),
+  :where(:scope) .check:not(._) .mark:not(._) {
     stroke: var(--ui-on-media);
     stroke-dasharray: 12;
     stroke-dashoffset: 12;
     transition: stroke-dashoffset 220ms var(--ui-ease-out);
   }
-.check[aria-checked="true"] .ring {
+  .check[aria-checked="true"]:not(._):where(:scope) .ring:not(._),
+  :where(:scope) .check[aria-checked="true"]:not(._) .ring:not(._) {
     fill: var(--pico-primary);
   }
-.check[aria-checked="true"] .mark {
+  .check[aria-checked="true"]:not(._):where(:scope) .mark:not(._),
+  :where(:scope) .check[aria-checked="true"]:not(._) .mark:not(._) {
     stroke-dashoffset: 0;
   }
-@media (hover: hover) {
-.check {
+  @media (hover: hover) {
+    .check:not(._):where(:scope),
+    :where(:scope) .check:not(._) {
       opacity: 0;
     }
-}
-@media (hover: hover) {
-.tile:is(:hover, :focus-within) .check,
-    .selecting .check {
+  }
+  @media (hover: hover) {
+    .tile:is(:hover, :focus-within):not(._):where(:scope) .check:not(._),
+    :where(:scope) .tile:is(:hover, :focus-within):not(._) .check:not(._),
+    .selecting:not(._):where(:scope) .check:not(._),
+    :where(:scope) .selecting:not(._) .check:not(._) {
       opacity: 1;
     }
-}
-/* 選んでいる間は、押すと選ぶだけ。コピーや移す・消すの印は隠す */
-.selecting .acts,
-  .selecting .center {
+  }
+  /* 選んでいる間は、押すと選ぶだけ。コピーや移す・消すの印は隠す */
+  .selecting:not(._):where(:scope) .acts:not(._),
+  :where(:scope) .selecting:not(._) .acts:not(._),
+  .selecting:not(._):where(:scope) .center:not(._),
+  :where(:scope) .selecting:not(._) .center:not(._) {
     display: none;
   }
-.selecting .pic {
+  .selecting:not(._):where(:scope) .pic:not(._),
+  :where(:scope) .selecting:not(._) .pic:not(._) {
     cursor: default;
   }
-/* 選んだ画像は主の色の地の上で一回り縮む */
-.tile.ticked {
+  /* 選んだ画像は主の色の地の上で一回り縮む */
+  .tile.ticked:not(._):where(:scope),
+  :where(:scope) .tile.ticked:not(._) {
     background: color-mix(in srgb, var(--pico-primary) 35%, var(--ui-subtle));
   }
-.pic img {
+  .pic:not(._):where(:scope) img:not(._),
+  :where(:scope) .pic:not(._) img:not(._) {
     transition-property: opacity, transform, scale;
   }
-/* 動きを減らす設定では、寄る・縮む動きも付けない (app.css が時間を 0 にする) */
-/* ---- 拡大表示 ---- */
-/* ダイアログは面と影だけ。後ろの幕はぼかさない */
-dialog {
+  /* 動きを減らす設定では、寄る・縮む動きも付けない (app.css が時間を 0 にする) */
+  /* ---- 拡大表示 ---- */
+  /* ダイアログは面と影だけ。後ろの幕はぼかさない */
+  dialog:not(._):where(:scope),
+  :where(:scope) dialog:not(._) {
     --pico-modal-overlay-background-color: var(--ui-backdrop);
     --pico-modal-overlay-backdrop-filter: none;
     backdrop-filter: none;
   }
-/* 開くと幕がふわっと暗くなり、箱が少し小さいところから膨らんで出る */
-dialog[open] {
+  /* 開くと幕がふわっと暗くなり、箱が少し小さいところから膨らんで出る */
+  dialog[open]:not(._):where(:scope),
+  :where(:scope) dialog[open]:not(._) {
     animation: ui-fade 200ms var(--ui-ease) both;
   }
-dialog[open] .box {
+  dialog[open]:not(._):where(:scope) .box:not(._),
+  :where(:scope) dialog[open]:not(._) .box:not(._) {
     animation: ui-pop 280ms var(--ui-ease-out) both;
   }
-.box {
+  .box:not(._):where(:scope),
+  :where(:scope) .box:not(._) {
     z-index: 1;
     position: relative;
     width: auto;
@@ -258,38 +297,45 @@ dialog[open] .box {
     box-shadow: var(--ui-shadow-pop);
     padding: 0.5rem;
   }
-.shot {
+  .shot:not(._):where(:scope),
+  :where(:scope) .shot:not(._) {
     position: relative;
     overflow: hidden;
     border-radius: var(--ui-radius);
   }
-.shot .acts {
+  .shot:not(._):where(:scope) .acts:not(._),
+  :where(:scope) .shot:not(._) .acts:not(._) {
     opacity: 1;
   }
-@media (hover: hover) {
-.shot .acts {
+  @media (hover: hover) {
+    .shot:not(._):where(:scope) .acts:not(._),
+    :where(:scope) .shot:not(._) .acts:not(._) {
       opacity: 0;
     }
-}
-.shot img {
+  }
+  .shot:not(._):where(:scope) img:not(._),
+  :where(:scope) .shot:not(._) img:not(._) {
     display: block;
     max-width: 86vw;
     max-height: 88vh;
     height: auto;
   }
-.blank {
+  .blank:not(._):where(:scope),
+  :where(:scope) .blank:not(._) {
     width: 100%;
     height: 100%;
     border-radius: var(--ui-radius);
     background: var(--ui-subtle);
   }
-/* 箱の外をクリックすると閉じる。全面に敷いた透明なボタンがその当たり判定 */
-.back {
+  /* 箱の外をクリックすると閉じる。全面に敷いた透明なボタンがその当たり判定 */
+  .back:not(._):where(:scope),
+  :where(:scope) .back:not(._) {
     position: absolute;
     inset: 0;
     margin: 0;
   }
-.back button {
+  .back:not(._):where(:scope) button:not(._),
+  :where(:scope) .back:not(._) button:not(._) {
     --pico-background-color: transparent;
     --pico-box-shadow: none;
     width: 100%;
@@ -299,64 +345,85 @@ dialog[open] .box {
     color: transparent;
     cursor: pointer;
   }
-.back button:active {
+  .back:not(._):where(:scope) button:active:not(._),
+  :where(:scope) .back:not(._) button:active:not(._) {
     transform: none;
   }
 }
 
 @scope ([data-c="gallery"]) {
-.tile:has(img.loaded)::before {
+  .tile:has(img.loaded):not(._):where(:scope)::before,
+  :where(:scope) .tile:has(img.loaded):not(._)::before {
     display: none;
   }
-.pic img.loaded {
+  .pic:not(._):where(:scope) img.loaded:not(._),
+  :where(:scope) .pic:not(._) img.loaded:not(._) {
     opacity: 1;
     transform: none;
   }
-@media (hover: hover) {
-.tile:hover .pic img.loaded {
+  @media (hover: hover) {
+    .tile:hover:not(._):where(:scope) .pic:not(._) img.loaded:not(._),
+    :where(:scope) .tile:hover:not(._) .pic:not(._) img.loaded:not(._) {
       transform: scale(1.035);
     }
-}
-.acts > * {
+  }
+  .acts:not(._):where(:scope) > *,
+  :where(:scope) .acts:not(._) > * {
     pointer-events: auto;
   }
-.tile:has(img:not(.loaded)) .acts {
+  .tile:has(img:not(.loaded)):not(._):where(:scope) .acts:not(._),
+  :where(:scope) .tile:has(img:not(.loaded)):not(._) .acts:not(._) {
     background: none;
   }
-@media (hover: hover) {
-.tile:is(:hover, :focus-within) .acts,
-    .tile .acts:has(.armed) {
+  @media (hover: hover) {
+    .tile:is(:hover, :focus-within):not(._):where(:scope) .acts:not(._),
+    :where(:scope) .tile:is(:hover, :focus-within):not(._) .acts:not(._),
+    .tile:not(._):where(:scope) .acts:has(.armed):not(._),
+    :where(:scope) .tile:not(._) .acts:has(.armed):not(._) {
       opacity: 1;
     }
-}
-.tile.ticked .pic img.loaded {
+  }
+  .tile.ticked:not(._):where(:scope) .pic:not(._) img.loaded:not(._),
+  :where(:scope) .tile.ticked:not(._) .pic:not(._) img.loaded:not(._) {
     border-radius: var(--ui-radius);
     scale: 0.88;
   }
-@media (hover: hover) {
-.selecting .tile:hover .pic img.loaded {
+  @media (hover: hover) {
+    .selecting:not(._):where(:scope)
+      .tile:hover:not(._)
+      .pic:not(._)
+      img.loaded:not(._),
+    :where(:scope)
+      .selecting:not(._)
+      .tile:hover:not(._)
+      .pic:not(._)
+      img.loaded:not(._) {
       transform: none;
     }
-}
-@media (prefers-reduced-motion: reduce) {
-.pic img,
-    .tile:hover .pic img.loaded {
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pic:not(._):where(:scope) img:not(._),
+    :where(:scope) .pic:not(._) img:not(._),
+    .tile:hover:not(._):where(:scope) .pic:not(._) img.loaded:not(._),
+    :where(:scope) .tile:hover:not(._) .pic:not(._) img.loaded:not(._) {
       transform: none;
     }
-}
-@media (hover: hover) {
-.shot:is(:hover, :focus-within) .acts,
-    .shot .acts:has(.armed) {
+  }
+  @media (hover: hover) {
+    .shot:is(:hover, :focus-within):not(._):where(:scope) .acts:not(._),
+    :where(:scope) .shot:is(:hover, :focus-within):not(._) .acts:not(._),
+    .shot:not(._):where(:scope) .acts:has(.armed):not(._),
+    :where(:scope) .shot:not(._) .acts:has(.armed):not(._) {
       opacity: 1;
     }
-}
+  }
 }
 
 @keyframes badge-tick {
-    from {
-      stroke-dashoffset: 24;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
+  from {
+    stroke-dashoffset: 24;
   }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,3 +1,3 @@
 # bun fmt が触らないもの: SOPS が書くファイルと、scripts/ が 1 行で書くベクトル
 [fmt]
-ignorePatterns = ["deploy/*.sops.yaml", "src/lib/server/groups/*.json"]
+ignorePatterns = ["deploy/*.sops.yaml", "src/Lgtm/Groups/*.json"]
