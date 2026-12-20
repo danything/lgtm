@@ -165,9 +165,7 @@
               {:else if user.login}
                 <button
                   type="button"
-                  class="xs"
-                  class:outline={user.admin}
-                  class:danger={user.admin}
+                  class={["xs", { outline: user.admin, danger: user.admin }]}
                   disabled={saving !== undefined}
                   onclick={() => setAdmin(user.userKey, !user.admin)}
                 >
@@ -185,8 +183,7 @@
               {#if !user.fixed}
                 <button
                   type="button"
-                  class="xs danger"
-                  class:outline={armed !== user.userKey}
+                  class={["xs danger", { outline: armed !== user.userKey }]}
                   disabled={saving !== undefined}
                   onclick={(event) => remove(event, user)}
                 >

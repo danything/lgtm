@@ -39,7 +39,7 @@
   </svg>
 </button>
 <!-- 画像に付いた言葉で探す。トップの一覧で結果を見せる -->
-<form class="search" class:open role="search" action="/" method="get">
+<form class={["search", { open }]} role="search" action="/" method="get">
   {#key query}
     <input
       bind:this={input}

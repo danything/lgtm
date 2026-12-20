@@ -28,20 +28,18 @@
 <div class="sticky">
   <nav class="bar" aria-label="グループ">
     {#if q === undefined}
-      <a class="chip" class:on={group === undefined} href="/">グループ別</a>
-      <a class="chip" class:on={group === "all"} href="/?group=all">すべて</a>
+      <a class={["chip", { on: group === undefined }]} href="/">グループ別</a>
+      <a class={["chip", { on: group === "all" }]} href="/?group=all">すべて</a>
     {:else}
       <!-- 検索の中で絞る。グループ別の段は検索には無い -->
       <a
-        class="chip"
-        class:on={group === undefined || group === "all"}
+        class={["chip", { on: group === undefined || group === "all" }]}
         href={topHref({ q })}>すべて</a
       >
     {/if}
     {#each groups as g (g.key)}
       <a
-        class="chip"
-        class:on={group === g.key}
+        class={["chip", { on: group === g.key }]}
         href={topHref({ q, group: g.key })}
       >
         {g.label}<span class="count">{g.count}</span>
@@ -51,15 +49,13 @@
   {#if group === "person" && scenes.length > 0}
     <nav class="bar sub" aria-label="人の場面">
       <a
-        class="chip"
-        class:on={scene === undefined}
+        class={["chip", { on: scene === undefined }]}
         href={topHref({ q, group: "person" })}
         >{q === undefined ? "場面別" : "人のすべて"}</a
       >
       {#each scenes as s (s.key)}
         <a
-          class="chip"
-          class:on={scene === s.key}
+          class={["chip", { on: scene === s.key }]}
           href={topHref({ q, group: "person", scene: s.key })}
         >
           {s.label}<span class="count">{s.count}</span>

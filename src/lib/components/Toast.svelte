@@ -25,9 +25,9 @@
   });
 </script>
 
-<div class="toast" class:hide={!isShow} role="status" aria-live="polite">
+<div class={["toast", { hide: !isShow }]} role="status" aria-live="polite">
   {#each messageList as mes (mes.id)}
-    <div class="msg" class:error={mes.error}>{mes.text}</div>
+    <div class={["msg", { error: mes.error }]}>{mes.text}</div>
   {/each}
 </div>
 

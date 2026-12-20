@@ -43,8 +43,7 @@
 
 <button
   type="button"
-  class="on-media"
-  class:armed
+  class={["on-media", { armed }]}
   disabled={deleting}
   aria-label={armed ? "削除を確定" : "削除"}
   title={armed ? "もう一度押すと削除" : "削除"}
