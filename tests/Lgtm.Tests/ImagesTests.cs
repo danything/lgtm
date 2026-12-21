@@ -14,6 +14,17 @@ public sealed class ImagesTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task FileOfServesOnlyStoredNamesInsideTheFolder()
+    {
+        using var s = new Scratch();
+        var name = (await s.Create("u1", (10, 20)))[0];
+        File.WriteAllText(Path.Combine(s.Dir, "secret.txt"), "x");
+        Assert.AreEqual(Path.GetFullPath(s.Images.PathOf(name)), s.Images.FileOf(name));
+        foreach (var bad in new[] { "../secret.txt", "..", "", "missing.webp", Path.Combine(s.Dir, "secret.txt"), "a/" + name })
+            Assert.IsNull(s.Images.FileOf(bad), bad);
+    }
+
+    [TestMethod]
     public async Task RecordsTheSize()
     {
         using var s = new Scratch();

@@ -71,9 +71,10 @@ public sealed class Images(Db db, Settings settings, ILogger<Images> log)
     /// </summary>
     public string? FileOf(string fileName)
     {
+        if (Path.GetFileName(fileName) != fileName) return null;
         var dir = Path.GetFullPath(settings.ImagesDir) + Path.DirectorySeparatorChar;
         var path = Path.GetFullPath(Path.Combine(dir, fileName));
-        if (Path.GetFileName(fileName) != fileName || !path.StartsWith(dir, StringComparison.Ordinal)) return null;
+        if (!path.StartsWith(dir, StringComparison.Ordinal)) return null;
         return File.Exists(path) ? path : null;
     }
 
