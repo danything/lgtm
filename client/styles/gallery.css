@@ -334,10 +334,6 @@
     min-width: 100%;
     padding-top: 0.5rem;
   }
-  .words[hidden]:not(._):where(:scope),
-  :where(:scope) .words[hidden]:not(._) {
-    display: none;
-  }
   .chip:not(._):where(:scope),
   :where(:scope) .chip:not(._) {
     display: inline-flex;
