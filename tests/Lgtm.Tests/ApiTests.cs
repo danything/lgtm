@@ -163,6 +163,7 @@ public sealed class ApiTests(TestContext testContext)
         Assert.AreEqual(HttpStatusCode.NotFound, nope.StatusCode);
         Assert.Contains("Not Found", await nope.Content.ReadAsStringAsync(cancel));
     }
+
     [TestMethod]
     public async Task AnswersAPicturesTagsAsAList()
     {

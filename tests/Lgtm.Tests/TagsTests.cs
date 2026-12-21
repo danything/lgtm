@@ -135,6 +135,7 @@ public sealed class TagsTests(TestContext testContext)
         Assert.IsTrue(s.Images.Delete(names[0], "u1"));
         Assert.AreEqual(0L, s.Long("SELECT COUNT(*) FROM lImageTag"));
     }
+
     [TestMethod]
     public async Task APreviewGetsItsPictureTagsBestFirst()
     {
