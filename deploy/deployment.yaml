@@ -41,7 +41,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: lgtm
-          image: ghcr.io/danything/lgtm:e7ed799ab13786b501bf22e0fd3a589e4f8c6a66
+          image: ghcr.io/danything/lgtm:a918b6f6f6220e863212bb5aa1d68982a828f7ba
           # Only the two PVCs and /tmp (emptyDir) are writable.
           securityContext:
             runAsNonRoot: true
