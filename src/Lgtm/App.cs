@@ -15,6 +15,7 @@ public sealed record Health(string Status);
 [JsonSerializable(typeof(MessageBody))]
 [JsonSerializable(typeof(Health))]
 [JsonSerializable(typeof(List<ImageItem>))]
+[JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(TokenRequest))]
 [JsonSerializable(typeof(Uploaded))]

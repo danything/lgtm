@@ -42,6 +42,15 @@ internal static class Api
                 App.Json.ListImageItem);
         });
 
+        // One picture's tags, asked for when its preview opens: the lists stay as
+        // they are, and only the few previews opened pay for them. Rewritten at
+        // every start, so kept a short while only.
+        app.MapGet("/lgtm/images/{filename}/tags", (string filename, Images images, HttpResponse res) =>
+        {
+            res.Headers.CacheControl = "public, max-age=300";
+            return TypedResults.Json(images.TagsOf(filename), App.Json.ListString);
+        });
+
         app.MapGet("/images/{filename}", (string filename, Images images) =>
         {
             if (filename.Contains("..", StringComparison.Ordinal) || images.FileOf(filename) is not { } path)

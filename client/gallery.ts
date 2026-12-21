@@ -184,9 +184,32 @@ class Gallery {
     img.width = file.width;
     img.height = file.height;
     // Width from the proportions, so it fills the window without stretching.
-    img.style.width = `min(86vw, calc(88vh * ${file.width / file.height}))`;
+    // The height leaves room for the words under it (gallery.css), so the box
+    // stays within the window.
+    img.style.width = `min(86vw, calc((88vh - 3.25rem) * ${file.width / file.height}))`;
     dialog.querySelector<HTMLElement>(".delete")!.hidden = !file.isDeletable;
+    void this.showWords(tile, file.name);
     dialog.showModal();
+  }
+
+  /** The picture's search words under it, each a search; none, nothing. */
+  async showWords(tile: HTMLElement, name: string) {
+    const nav = this.dialog!.querySelector<HTMLElement>(".words")!;
+    nav.hidden = true;
+    nav.replaceChildren();
+    let words: string[];
+    try {
+      words = await api<string[]>(
+        `/lgtm/images/${encodeURIComponent(name)}/tags`,
+      );
+    } catch {
+      // Only a help, so a failure leaves it out rather than toasting.
+      return;
+    }
+    // Another picture may have opened meanwhile.
+    if (this.previewing !== tile || words.length === 0) return;
+    nav.replaceChildren(...words.map(wordLink));
+    nav.hidden = false;
   }
 
   wireDialog() {
@@ -206,6 +229,10 @@ class Gallery {
         dialog.close();
       },
     );
+    // A word leads to its search (nav.ts swaps the page); the preview goes first.
+    dialog.querySelector(".words")!.addEventListener("click", (e) => {
+      if ((e.target as Element).closest("a")) dialog.close();
+    });
     dialog.querySelector(".back button")!.addEventListener("click", (e) => {
       e.preventDefault();
       dialog.close();
@@ -279,6 +306,15 @@ class Gallery {
           );
     }
   }
+}
+
+/** A search for the word, as the header's search box makes it. */
+export function wordLink(word: string): HTMLAnchorElement {
+  const a = document.createElement("a");
+  a.className = "chip";
+  a.href = `/?q=${encodeURIComponent(word)}`;
+  a.textContent = word;
+  return a;
 }
 
 /** The tick and its words, as the copied badge shows them. */

@@ -163,4 +163,20 @@ public sealed class ApiTests(TestContext testContext)
         Assert.AreEqual(HttpStatusCode.NotFound, nope.StatusCode);
         Assert.Contains("Not Found", await nope.Content.ReadAsStringAsync(cancel));
     }
+    [TestMethod]
+    public async Task AnswersAPicturesTagsAsAList()
+    {
+        await using var s = await Server.Start(testContext.CancellationToken);
+        var cancel = testContext.CancellationToken;
+        // No model in the tests, so an upload has no tags yet; an unknown name has none either.
+        var up = await s.Http.SendAsync(s.Request(HttpMethod.Post, "/lgtm/upload", Upload(Scratch.Webp(4, 3))), cancel);
+        var name = System.Text.Json.JsonDocument.Parse(await up.Content.ReadAsStringAsync(cancel)).RootElement.GetProperty("files")[0].GetString();
+        s.Scratch.Exec("INSERT INTO lImageTag (tag, imageId, score) SELECT '猫', id, 0.2 FROM lImage");
+        s.Scratch.Exec("INSERT INTO lImageTag (tag, imageId, score) SELECT 'ピース', id, 0.5 FROM lImage");
+        var res = await s.Http.GetAsync($"/lgtm/images/{name}/tags", cancel);
+        Assert.AreEqual(HttpStatusCode.OK, res.StatusCode);
+        Assert.AreEqual("""["ピース","猫"]""", await res.Content.ReadAsStringAsync(cancel));
+        var none = await s.Http.GetAsync("/lgtm/images/nope.webp/tags", cancel);
+        Assert.AreEqual("[]", await none.Content.ReadAsStringAsync(cancel));
+    }
 }

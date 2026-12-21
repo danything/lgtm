@@ -317,8 +317,44 @@
   :where(:scope) .shot:not(._) img:not(._) {
     display: block;
     max-width: 86vw;
-    max-height: 88vh;
+    /* 下の言葉の 1 行 (3.25rem) の分を空け、箱が画面に収まるようにする */
+    max-height: calc(88vh - 3.25rem);
     height: auto;
+  }
+  /*
+   * 画像の言葉。押すとその言葉で探す。形はグループの帯の .chip と同じで、塗らず字だけ
+   * (浮いた箱の中なので面も影も足さない)。幅は画像に合わせ、あふれたら折り返す
+   */
+  .words:not(._):where(:scope),
+  :where(:scope) .words:not(._) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+    width: 0;
+    min-width: 100%;
+    padding-top: 0.5rem;
+  }
+  .words[hidden]:not(._):where(:scope),
+  :where(:scope) .words[hidden]:not(._) {
+    display: none;
+  }
+  .chip:not(._):where(:scope),
+  :where(:scope) .chip:not(._) {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    height: 2.75rem;
+    border-radius: var(--ui-radius-full);
+    padding-inline: 0.875rem;
+    color: var(--ui-fg);
+    font-size: var(--ui-text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--ui-duration) var(--ui-ease);
+  }
+  .chip:hover:not(._):where(:scope),
+  :where(:scope) .chip:hover:not(._) {
+    background: var(--ui-hover-soft);
   }
   .blank:not(._):where(:scope),
   :where(:scope) .blank:not(._) {
