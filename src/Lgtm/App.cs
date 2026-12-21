@@ -105,7 +105,8 @@ public static class App
             }
             catch (Exception e) when (!http.Response.HasStarted)
             {
-                app.Logger.LogError(e, "{Method} {Path}", http.Request.Method, http.Request.Path);
+                // The path may carry a decoded line break (%0A); drop them so it cannot forge log lines.
+                app.Logger.LogError(e, "{Method} {Path}", OneLine(http.Request.Method), OneLine(http.Request.Path.ToString()));
                 await TypedResults.Json(new MessageBody("サーバーでエラーが起きました"), Json.MessageBody, statusCode: 500).ExecuteAsync(http);
             }
         });
@@ -149,6 +150,9 @@ public static class App
         app.MapFallback(IResult (HttpContext http, Settings s, Accounts accounts) => Pages.NotFound(http, s, accounts, "Not Found"));
         return app;
     }
+
+    /// <summary>Line breaks removed, so a logged request value stays on its own line.</summary>
+    static string OneLine(string s) => s.Replace("\r", "").Replace("\n", "");
 
     /// <summary>This server's origin; behind the proxy, from PROTOCOL_HEADER and HOST_HEADER (adapter-bun's).</summary>
     // https unless the proxy says otherwise, as adapter-bun: it does not trust the

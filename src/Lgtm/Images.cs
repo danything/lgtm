@@ -66,6 +66,18 @@ public sealed class Images(Db db, Settings settings, ILogger<Images> log)
     public string PathOf(string fileName) => Path.Combine(settings.ImagesDir, fileName);
 
     /// <summary>
+    /// The stored file for a name from a URL, or null when there is none. The name
+    /// must be a bare file name that resolves inside ImagesDir.
+    /// </summary>
+    public string? FileOf(string fileName)
+    {
+        var dir = Path.GetFullPath(settings.ImagesDir) + Path.DirectorySeparatorChar;
+        var path = Path.GetFullPath(Path.Combine(dir, fileName));
+        if (Path.GetFileName(fileName) != fileName || !path.StartsWith(dir, StringComparison.Ordinal)) return null;
+        return File.Exists(path) ? path : null;
+    }
+
+    /// <summary>
     /// Keeps WebPs the browser already stamped, answering with their names in
     /// order. All are checked before any is written, and a failed write undoes the
     /// batch. Whether LGTM is really on them cannot be checked here.

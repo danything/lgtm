@@ -44,8 +44,7 @@ internal static class Api
 
         app.MapGet("/images/{filename}", (string filename, Images images) =>
         {
-            var path = Path.GetFullPath(images.PathOf(filename));
-            if (filename.Contains('/') || filename.Contains("..", StringComparison.Ordinal) || !File.Exists(path))
+            if (filename.Contains("..", StringComparison.Ordinal) || images.FileOf(filename) is not { } path)
                 return Results.Text("Not found", statusCode: 404);
             // Names are fresh uuids and never rewritten; without this Cloudflare
             // revalidated every four hours.
