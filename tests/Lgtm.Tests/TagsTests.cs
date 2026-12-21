@@ -135,4 +135,15 @@ public sealed class TagsTests(TestContext testContext)
         Assert.IsTrue(s.Images.Delete(names[0], "u1"));
         Assert.AreEqual(0L, s.Long("SELECT COUNT(*) FROM lImageTag"));
     }
+
+    [TestMethod]
+    public async Task APreviewGetsItsPictureTagsBestFirst()
+    {
+        using var s = new Scratch();
+        var names = await Upload(s, "ラーメン", "猫");
+        Assert.AreEqual("ラーメン", s.Images.TagsOf(names[0])[0]);
+        Assert.AreEqual("猫", s.Images.TagsOf(names[1])[0]);
+        Assert.DoesNotContain("猫", s.Images.TagsOf(names[0]));
+        Assert.IsEmpty(s.Images.TagsOf("no-such.webp"));
+    }
 }

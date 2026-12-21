@@ -318,6 +318,16 @@ public sealed class Images(Db db, Settings settings, ILogger<Images> log)
         ];
     }
 
+    /// <summary>One picture's tags, best first, as the tag shows them (Tags.Words' first). Empty for an unknown name.</summary>
+    public List<string> TagsOf(string fileName)
+    {
+        using var c = db.Open();
+        return c.Strings("""
+            SELECT tag FROM lImageTag JOIN lImage ON lImage.id = imageId
+            WHERE fileName = ? ORDER BY score DESC, tag
+            """, fileName);
+    }
+
     /// <summary>The tags on the most pictures shown on the top page.</summary>
     public List<string> PopularTags(int limit)
     {
