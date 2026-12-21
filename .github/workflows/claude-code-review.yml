@@ -10,6 +10,8 @@ on:
     paths-ignore:
       - "deploy/deployment.yaml"
 
+permissions: {}
+
 jobs:
   claude-review:
     # Draft PR と bot (renovate/dependabot) の PR はスキップ。

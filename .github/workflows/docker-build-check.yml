@@ -13,6 +13,8 @@ on:
     paths-ignore:
       - "deploy/**"
 
+permissions: {}
+
 jobs:
   # The .NET tests (CLIP included), the image, and the image at work: an upload
   # grouped with the model, and conversion in Chromium with the built wasm (an
