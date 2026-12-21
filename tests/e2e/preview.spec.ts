@@ -32,7 +32,9 @@ test("the preview lists the picture's words, each a search", async ({
   await expect(nav.getByRole("link")).toHaveText(words);
 
   await nav.getByRole("link", { name: words[0], exact: true }).click();
-  await expect(page).toHaveURL(`${BASE_URL}/?q=${encodeURIComponent(words[0])}`);
+  await expect(page).toHaveURL(
+    `${BASE_URL}/?q=${encodeURIComponent(words[0])}`,
+  );
   await expect(dialog).toBeHidden();
   await expect(page.locator("h2").first()).toContainText(`「${words[0]}」`);
   expect(errors).toEqual([]);
