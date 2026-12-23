@@ -6,7 +6,7 @@
       "name": "lgtm",
       "devDependencies": {
         "@playwright/test": "^1.66.1",
-        "@sveti/blades": "^3.1.4",
+        "@sveti/blades": "^3.1.5",
         "@types/bun": "^1.5.0",
         "@typescript/native": "npm:typescript@7.1.2",
       },
@@ -15,7 +15,7 @@
   "packages": {
     "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 
-    "@sveti/blades": ["@sveti/blades@3.1.4", "", {}, "sha512-NDTSNpDFTT8JmbeqlXqjLP3dHymdhJigHblgODLSut8pcweME3IPQh/KIJGncG7WLtdg2d0A5DN56V+sRF4isQ=="],
+    "@sveti/blades": ["@sveti/blades@3.1.5", "", {}, "sha512-xwOOt8Ce588STAVhkWY53dkxPnzR1Yj/Bk/cepyVU0KuXDmKGf5WFnfWqa3JSCtXsjqs/34A+PnjnFWrFLVQpA=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
