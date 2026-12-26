@@ -26,8 +26,17 @@ test("links, search and back swap the page in", async ({ page }) => {
   await expect(page.locator("h2").first()).toContainText("「猫」");
   expect(await mark()).toBe(1);
 
+  // The buttons work on a page swapped in, once per click
+  const theme = page.locator("[data-theme-toggle]");
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
   await page.goBack();
   await expect(page).toHaveURL(/group=all/);
+  // A page left before the change shows the theme chosen since
+  await expect(theme).toHaveAttribute("title", "テーマ: ダーク");
   await page.goBack();
   await expect(page).toHaveURL(`${BASE_URL}/`);
   await expect(page).toHaveTitle(/LGTM画像ジェネレーター/);

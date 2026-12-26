@@ -18,8 +18,11 @@ export type File = {
 /** Ticked tiles on /mine, moved together from the bar. */
 export const selected = new Set<string>();
 let listener = () => {};
-/** Called whenever the ticks change. */
-export const onSelect = (fn: () => void) => (listener = fn);
+/** Called now and whenever the ticks change. */
+export const onSelect = (fn: () => void) => {
+  listener = fn;
+  fn();
+};
 const changed = () => {
   for (const g of galleries) g.showTicks();
   listener();
@@ -66,8 +69,13 @@ class Gallery {
     };
     this.dialog = after("dialog[data-preview]") as HTMLDialogElement | null;
     this.isDone =
-      Number(tiles.dataset.count) < (this.strip ? STRIP_LIMIT : FIRST_LIMIT);
-    for (const tile of this.items()) this.wire(tile);
+      Number(tiles.dataset.count) < (this.strip ? STRIP_LIMIT : FIRST_LIMIT) ||
+      (this.strip && this.items().length >= STRIP_MAX);
+    for (const tile of this.items()) {
+      this.wire(tile);
+      this.badge(tile, false);
+    }
+    this.showTicks();
     this.wireDialog();
     const sentinel = this.strip
       ? tiles.querySelector<HTMLElement>("[data-sentinel]")
@@ -229,7 +237,7 @@ class Gallery {
         dialog.close();
       },
     );
-    // A word leads to its search (nav.ts swaps the page); the preview goes first.
+    // A word leads to its search (sutto swaps the page); the preview goes first.
     dialog.querySelector(".words")!.addEventListener("click", (e) => {
       if ((e.target as Element).closest("a")) dialog.close();
     });
@@ -432,7 +440,7 @@ export function startGalleriesOnce() {
   });
 }
 
-/** Each page: the tiles are new elements, and nothing is ticked yet. */
+/** Each page: the tiles are new elements, and nothing is ticked (a page come back to may have been left ticked). */
 export function startGalleries() {
   galleries.length = 0;
   selected.clear();

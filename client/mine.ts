@@ -11,7 +11,7 @@ import {
   selectedFiles,
   setMoveOpener,
 } from "./gallery.ts";
-import { go, refresh } from "./nav.ts";
+import { go, refresh } from "./page.ts";
 import { setError, setMessage } from "./toast.ts";
 
 /** Folder ids as the chips have them; null is 未分類. */
@@ -67,7 +67,7 @@ function moveDialog(dialog: HTMLDialogElement) {
         if (count !== going.length) {
           // Which ones stayed is unknown here, so the page asks the server again.
           setError(`${going.length}枚のうち${count}枚しか移せませんでした`);
-          await refresh();
+          refresh();
           return;
         }
         moved(new Set(going.map((t) => t.name)), to);
@@ -172,7 +172,7 @@ function folderBar(bar: HTMLElement) {
         { name },
       );
       setMessage(`「${made.name}」を作りました`);
-      await go(`/mine?folder=${made.id}`);
+      go(`/mine?folder=${made.id}`);
     },
   );
   if (!current || !tools) return;
@@ -182,7 +182,7 @@ function folderBar(bar: HTMLElement) {
   form("rename", [rename, del], async (name) => {
     await postJson(`/lgtm/folders/${current.id}`, { name }, "PATCH");
     setMessage("名前を変えました");
-    await refresh();
+    refresh();
   });
   // Deleting a folder is not undoable either, so it arms first.
   const press = armOnce(del, (armed) => {
@@ -197,7 +197,7 @@ function folderBar(bar: HTMLElement) {
     try {
       await api(`/lgtm/folders/${current.id}`, { method: "DELETE" });
       setMessage(`「${current.name}」を削除しました`);
-      await go("/mine");
+      go("/mine");
     } catch (err) {
       setError((err as Error).message);
     } finally {
