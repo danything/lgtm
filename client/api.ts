@@ -1,5 +1,5 @@
 import { MAX_REQUEST_BYTES, mb } from "./limits.ts";
-import { forget } from "./nav.ts";
+import { forget } from "./page.ts";
 
 /** A request that failed, with a message to show as is. */
 export class ApiError extends Error {

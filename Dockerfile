@@ -89,6 +89,10 @@ COPY src/Lgtm/Groups/lgtm.webp src/Lgtm/Groups/
 RUN bun run lint && bun run check && bun run test
 COPY --from=wasm-out / client/lgtm/vendor/
 RUN bun run build
+# Moving between pages (danything/sutto)
+# renovate: datasource=github-releases depName=danything/sutto
+ARG SUTTO_VERSION=v1.4.0
+ADD --chmod=644 https://github.com/danything/sutto/releases/download/${SUTTO_VERSION}/sutto.js build/client/
 
 
 # The image tower of CLIP ViT-B/32 (8-bit); the revision is the one in Groups/Clip.cs.

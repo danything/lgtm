@@ -1,6 +1,6 @@
 // /admin: grant or revoke admin, delete an account with its images.
 import { api, armOnce } from "./api.ts";
-import { refresh } from "./nav.ts";
+import { refresh } from "./page.ts";
 import { setError, setMessage } from "./toast.ts";
 
 export function startAdmin() {
@@ -29,7 +29,7 @@ export function startAdmin() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "変更できませんでした");
     } finally {
-      await refresh();
+      refresh();
     }
   }
 

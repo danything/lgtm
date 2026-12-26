@@ -1,7 +1,7 @@
 // The header's parts (ThemeToggle, SearchBox and Upload.svelte before).
 import { copyText, lgtmImgTag } from "./clipboard.ts";
 import { parseFolder } from "./folders.ts";
-import { refresh } from "./nav.ts";
+import { refresh } from "./page.ts";
 import { setError, setMessage } from "./toast.ts";
 import { uploadErrorMessage, uploadPictures } from "./upload.ts";
 
@@ -24,28 +24,31 @@ const ICON: Record<Theme, string> = {
     '<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />',
 };
 
+// Kept for the visit: a page fetched before a change still says the old one.
+let theme: Theme | undefined;
 /** Cycles OS → light → dark; a cookie, so the server paints <html> in it from the start. */
 function themeToggle(button: HTMLButtonElement) {
-  let theme = (button.dataset.themeToggle as Theme | undefined) ?? "system";
+  let now = (theme ??=
+    (button.dataset.themeToggle as Theme | undefined) ?? "system");
   const show = () => {
     button.setAttribute(
       "aria-label",
-      `テーマ: ${NAME[theme]}（押すと${NAME[NEXT[theme]]}）`,
+      `テーマ: ${NAME[now]}（押すと${NAME[NEXT[now]]}）`,
     );
-    button.title = `テーマ: ${NAME[theme]}`;
+    button.title = `テーマ: ${NAME[now]}`;
     // A new svg each time, so its entrance plays again.
     const svg = button.querySelector("svg")!.cloneNode() as SVGElement;
-    svg.innerHTML = ICON[theme];
+    svg.innerHTML = ICON[now];
     button.querySelector("svg")!.replaceWith(svg);
   };
   show();
   button.addEventListener("click", () => {
-    theme = NEXT[theme];
+    now = theme = NEXT[now];
     const root = document.documentElement;
-    if (theme === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", theme);
+    if (now === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", now);
     // A year, Lax: it only decides colours. Three fixed words, nothing to escape.
-    document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `theme=${now}; path=/; max-age=31536000; samesite=lax`;
     show();
   });
 }
@@ -111,7 +114,7 @@ async function send(files: FileList) {
   } catch (e) {
     setError(uploadErrorMessage(e));
   } finally {
-    await refresh();
+    refresh();
     input.value = "";
     busy = false;
     button.disabled = false;
@@ -167,7 +170,7 @@ export function startHeaderOnce() {
   dropZone();
 }
 
-/** Each page: the header's buttons are new elements after a swap. */
+/** Each page: the header's buttons are new elements after a swap (page.ts). */
 export function startHeader() {
   const theme = document.querySelector<HTMLButtonElement>(
     "[data-theme-toggle]",

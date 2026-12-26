@@ -4,9 +4,8 @@ import { startAdmin } from "./admin.ts";
 import { startGalleries, startGalleriesOnce } from "./gallery.ts";
 import { startHeader, startHeaderOnce } from "./header.ts";
 import { startMine } from "./mine.ts";
-import { onPage, startNav } from "./nav.ts";
+import { onPage } from "./page.ts";
 
-startNav();
 startHeaderOnce();
 startGalleriesOnce();
 onPage(() => {
