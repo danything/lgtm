@@ -46,6 +46,8 @@ public static class App
             o.SerializerOptions.TypeInfoResolverChain.Insert(0, LgtmJson.Default);
             o.SerializerOptions.Encoder = Json.Options.Encoder;
         });
+        // Cloudflare compresses too, but not on the home network or the VPN, which come here directly.
+        builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(new Db(settings.DbPath));
         builder.Services.AddSingleton<Images>();
@@ -72,6 +74,8 @@ public static class App
                 app.Logger.LogError(e, "grouping stopped");
             }
         }));
+
+        app.UseResponseCompression();
 
         // A trailing slash is taken off with a 308, as SvelteKit's trailingSlash: "never",
         // and to the same relative place (/api/health/ goes to ../health).

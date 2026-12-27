@@ -6,7 +6,7 @@
 @* The tile cannot be a <button>: the overlay buttons inside it would nest. --i staggers the entrance, restarting every 12 for appended pages. *@
 <div class="tile" data-name="@f.Name" data-width="@f.Width" data-height="@f.Height" data-folder="@f.FolderId" data-deletable="@(f.IsDeletable ? "" : null)" style="--i: @(Model.Index % 12)@(Model.Strip ? $"; aspect-ratio: {f.Width} / {f.Height}" : "")">
     @* The whole picture copies, the reason anyone is here. The size up front keeps tiles from jumping when the bytes arrive. *@
-    <button class="pic" aria-label="画像タグをコピー" type="button"><img src="/images/@f.Name" alt="LGTM" width="@f.Width" height="@f.Height" loading="@(Model.Index < 6 ? "eager" : "lazy")" decoding="async" /></button>
+    <button class="pic" aria-label="画像タグをコピー" type="button"><img src="/images/@f.Name" alt="LGTM" width="@f.Width" height="@f.Height" loading="@(Model.Index < 6 && !Model.Lazy ? "eager" : "lazy")" decoding="async" /></button>
     @* Says what a click does, then that it worked, in the same place. *@
     <div class="center" aria-hidden="true"><div class="badge"><span class="say">@(new HtmlString(Icons.Copy))<span class="text">コピー</span></span></div></div>
     @if (canTick)
