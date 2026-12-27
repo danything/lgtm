@@ -182,8 +182,9 @@ public sealed class ApiTests(TestContext testContext)
         var top = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/"), cancel);
         Assert.AreEqual(TimeSpan.FromSeconds(30), top.Headers.CacheControl!.MaxAge);
         Assert.Contains("Cookie", top.Headers.Vary);
-        // Not kept: errors, redirects, a one-time message.
-        foreach (var (path, cookie) in new[] { ("/nope", ""), ("/mine", ""), ("/", "message=x") })
+        // Not kept: errors, redirects, a one-time message, the admin page.
+        var boss = $"key={s.App.Services.GetRequiredService<Accounts>().SignIn("2", "boss")}";
+        foreach (var (path, cookie) in new[] { ("/nope", ""), ("/mine", ""), ("/", "message=x"), ("/admin", boss) })
             Assert.IsTrue((await s.Http.SendAsync(s.Request(HttpMethod.Get, path, cookie: cookie), cancel)).Headers.CacheControl!.NoStore, path);
         // A change makes the kept ones of no use.
         var made = await s.Http.SendAsync(s.Request(HttpMethod.Post, "/lgtm/folders", JsonBody("""{"name":"x"}""")), cancel);
