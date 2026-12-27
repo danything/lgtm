@@ -83,7 +83,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
     </button>
     @* Searches by the words on the pictures; the top page shows what it finds *@
-    <form data-c="search" class="search" role="search" action="/" method="get">
+    <form data-c="search" class="search" role="search" action="/" method="get" hx-preload="none">
         <input type="search" name="q" value="@(Model.Path == "/" ? Model.Query : "")" maxlength="@Limits.MaxQuery" placeholder="猫・ラーメン・ピース" aria-label="画像を言葉で探す" enterkeyhint="search" autocomplete="off" />
         <button type="button" class="icon close" aria-label="閉じる" data-search-close>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
