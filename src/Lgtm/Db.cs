@@ -108,6 +108,13 @@ public sealed class Db
                 END
                 """);
         },
+        c =>
+        {
+            // Rows carry their embedding, a page each, so a scan reads the whole file.
+            // These let the top page count its groups and list the newest without one.
+            c.Exec("CREATE INDEX IF NOT EXISTS lImage_shown ON lImage(grp, scene, dupKey)");
+            c.Exec("CREATE INDEX IF NOT EXISTS lImage_createdAt ON lImage(createdAt)");
+        },
     ];
 
     /// <summary>Immediate, so two pods starting together cannot both run the same step.</summary>

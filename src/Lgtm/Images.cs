@@ -333,8 +333,8 @@ public sealed class Images(Db db, Settings settings, ILogger<Images> log)
     {
         using var c = db.Open();
         return c.Strings($"""
-            SELECT tag FROM lImageTag JOIN lImage ON lImage.id = imageId
-            WHERE {NewestCopy} GROUP BY tag ORDER BY COUNT(*) DESC, tag LIMIT ?
+            SELECT tag FROM lImageTag
+            WHERE imageId IN (SELECT id FROM lImage WHERE {NewestCopy}) GROUP BY tag ORDER BY COUNT(*) DESC, tag LIMIT ?
             """, limit);
     }
 }
