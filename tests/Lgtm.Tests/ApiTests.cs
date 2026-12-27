@@ -175,6 +175,31 @@ public sealed class ApiTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task PagesAreKeptBrieflyAndReopenedAcrossReleases()
+    {
+        await using var s = await Server.Start(testContext.CancellationToken);
+        var cancel = testContext.CancellationToken;
+        var top = await s.Http.SendAsync(s.Request(HttpMethod.Get, "/"), cancel);
+        Assert.AreEqual(TimeSpan.FromSeconds(30), top.Headers.CacheControl!.MaxAge);
+        Assert.Contains("Cookie", top.Headers.Vary);
+        // Not kept: errors, redirects, a one-time message.
+        foreach (var (path, cookie) in new[] { ("/nope", ""), ("/mine", ""), ("/", "message=x") })
+            Assert.IsTrue((await s.Http.SendAsync(s.Request(HttpMethod.Get, path, cookie: cookie), cancel)).Headers.CacheControl!.NoStore, path);
+        // A change makes the kept ones of no use.
+        var made = await s.Http.SendAsync(s.Request(HttpMethod.Post, "/lgtm/folders", JsonBody("""{"name":"x"}""")), cancel);
+        Assert.Contains(c => c.StartsWith("changed=", StringComparison.Ordinal), made.Headers.GetValues("Set-Cookie"));
+        async Task<bool> Reopens(string version)
+        {
+            var req = s.Request(HttpMethod.Get, "/?q=a");
+            req.Headers.Add("HX-Request", "true");
+            req.Headers.Add("HX-Version", version);
+            return (await s.Http.SendAsync(req, cancel)).Headers.TryGetValues("HX-Redirect", out var to) && to.Single().EndsWith("/?q=a", StringComparison.Ordinal);
+        }
+        Assert.IsFalse(await Reopens("dev"));
+        Assert.IsTrue(await Reopens("old"));
+    }
+
+    [TestMethod]
     public async Task AnswersAPicturesTagsAsAList()
     {
         await using var s = await Server.Start(testContext.CancellationToken);

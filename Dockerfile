@@ -89,11 +89,12 @@ COPY src/Lgtm/Groups/lgtm.webp src/Lgtm/Groups/
 RUN bun run lint && bun run check && bun run test
 COPY --from=wasm-out / client/lgtm/vendor/
 RUN bun run build
-# Moving between pages (danything/sutto)
-# renovate: datasource=github-releases depName=danything/sutto
-ARG SUTTO_VERSION=v1.6.0
-ADD --chmod=644 https://github.com/danything/sutto/releases/download/${SUTTO_VERSION}/sutto.js build/client/
-
+# Moving between pages: htmx with its head-merging and preloading extensions, as one file
+# renovate: datasource=npm depName=htmx.org
+ARG HTMX_VERSION=4.0.2
+ADD https://registry.npmjs.org/htmx.org/-/htmx.org-${HTMX_VERSION}.tgz /tmp/htmx.tgz
+RUN mkdir /tmp/htmx && tar xzf /tmp/htmx.tgz -C /tmp/htmx && cd /tmp/htmx/package/dist \
+	&& awk 1 htmx.min.js ext/hx-head.min.js ext/hx-preload.min.js > /src/build/client/htmx.js
 
 # The image tower of CLIP ViT-B/32 (8-bit); the revision is the one in Groups/Clip.cs.
 FROM scratch AS model

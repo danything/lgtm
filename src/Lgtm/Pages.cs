@@ -82,6 +82,8 @@ internal static class Pages
             var scenes = group == "person" || (group is null && q is null) ? images.SceneSections(q) : [];
             var origin = App.Origin(http, settings);
             var jsonLd = JsonLd(origin + "/");
+            // A message is for once.
+            if (req.Cookies["message"] is not null) http.Response.Headers.CacheControl = "no-store";
             var layout = Layout(http, settings, accounts, TopTitle, TopDescription, jsonLd: jsonLd);
             var oneGroup = group == "all" ? null : group;
             TopModel Model(long? found, List<string> popular, List<ImageItem> list, List<TopRow> rows) =>
@@ -133,6 +135,8 @@ internal static class Pages
         {
             // 404 rather than 403: there is no reason to tell anyone this page is here.
             if (!accounts.IsAdmin(http.Request.Cookies["key"])) return NotFound(http, settings, accounts);
+            // Everyone's accounts are on it.
+            http.Response.Headers.CacheControl = "no-store";
             return Slices.Admin.Create(new AdminModel(Layout(http, settings, accounts, "管理｜LGTM", noIndex: true), accounts.Users(), accounts.Stats()));
         });
     }

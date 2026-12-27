@@ -7,7 +7,7 @@ box.className = "toast";
 box.dataset.c = "toast";
 box.role = "status";
 box.ariaLive = "polite";
-// Outside <body>, which sutto matches to the server's HTML, so a message
+// Outside <body>, which htmx matches to the server's HTML, so a message
 // outlives the move or refresh that follows it.
 document.documentElement.append(box);
 

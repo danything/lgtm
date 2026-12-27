@@ -537,8 +537,67 @@ tbody tr :is(td:last-child) {
   }
 }
 
+/* 見えたら先読みする合図 (htmx の hx-preload が animationstart を受ける)。見た目は変わらない */
+.ahead:not(.on) {
+  animation: ahead 1ms 0.5s;
+}
+
+@keyframes ahead {
+  from {
+    outline-offset: 0;
+  }
+}
+
+/* 押したらすぐ薄くし、0.3 秒より長くかかったら上に線を出す */
+a:active {
+  opacity: 0.6;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 2px;
+  background: var(--pico-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.htmx-request::before {
+  opacity: 1;
+  transition: opacity 120ms 0.3s;
+}
+
+/* ページの移り変わり。画面全体の写しは作らない (動いている間も、次のリンクを押せるように) */
+:root {
+  view-transition-name: none;
+}
+
+nav[data-c="layout"] {
+  view-transition-name: header;
+}
+
+main {
+  view-transition-name: page;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(header) {
+  z-index: 1;
+}
+
 /* 動きを減らす設定では、移り変わりも現れる動きも全部止める */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   :root {
     --ui-duration: 0s;
   }
