@@ -217,6 +217,7 @@ class Gallery {
     // Another picture may have opened meanwhile.
     if (this.previewing !== tile || words.length === 0) return;
     nav.replaceChildren(...words.map(wordLink));
+    window.htmx?.process(nav);
     nav.hidden = false;
   }
 
@@ -237,7 +238,7 @@ class Gallery {
         dialog.close();
       },
     );
-    // A word leads to its search (sutto swaps the page); the preview goes first.
+    // A word leads to its search (htmx swaps the page); the preview goes first.
     dialog.querySelector(".words")!.addEventListener("click", (e) => {
       if ((e.target as Element).closest("a")) dialog.close();
     });

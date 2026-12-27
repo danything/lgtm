@@ -91,9 +91,9 @@ onnxruntime の Linux 版は使い方を Microsoft に送るので、`ORT_DISABL
 SQLite のライブラリ、モデルだけを実行ファイルの横に置き、イメージは chiseled (シェル無し) です。
 
 画面の動き (`client/`) は TypeScript で、どのフレームワークにも依らず、サーバーが付けた `data-*` を
-見て動きます。ページの間は [sutto](https://github.com/danything/sutto) がサーバーの HTML を取りに行き、変わる所だけを
-差し替えます (View Transitions つき、見えているリンクは先に取る)。sutto は Dockerfile が取るので、無い所では
-普通に移ります。イメージのビルドの
+見て動きます。ページの間は [htmx](https://htmx.org/) がサーバーの HTML を取りに行き、変わる所だけを
+差し替えます (View Transitions つき、見えているタブと絞り込みは先に取る)。htmx は Dockerfile が取るので、無い所では
+普通に移ります。画面は戻るとき用に 30 秒だけブラウザに持たせ、管理画面は持たせません (`src/Lgtm/Htmx.cs`)。イメージのビルドの
 `client` ステージで `bun lint`・`bun check`・`bun test` を通してから `bun build --minify` で
 TS と CSS をまとめます。Bun はビルドのときだけで、実行するイメージには入りません。
 

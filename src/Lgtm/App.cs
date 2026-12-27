@@ -135,6 +135,8 @@ public static class App
             return next(http);
         });
 
+        app.UseHtmx(settings);
+
         // static/ at the top (favicons, og.png, robots.txt) and the built client
         // under /client. The client keeps its names across releases, so the
         // browser asks again each time (304 when unchanged).
