@@ -70,6 +70,16 @@ public sealed class ApiTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task PagesAreCompressed()
+    {
+        await using var s = await Server.Start(testContext.CancellationToken);
+        var req = s.Request(HttpMethod.Get, "/");
+        req.Headers.Add("Accept-Encoding", "gzip");
+        var res = await s.Http.SendAsync(req, testContext.CancellationToken);
+        Assert.AreEqual("gzip", res.Content.Headers.ContentEncoding.ToString());
+    }
+
+    [TestMethod]
     public async Task RefusesFormsAndBodilessWritesFromOtherSites()
     {
         await using var s = await Server.Start(testContext.CancellationToken);

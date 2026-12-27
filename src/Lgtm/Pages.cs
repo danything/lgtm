@@ -185,11 +185,11 @@ internal static class Pages
 public sealed record ErrorModel(LayoutModel Layout, int Status, string Message);
 
 
-public sealed record TileModel(ImageItem File, int Index, bool Strip, bool Selectable);
+public sealed record TileModel(ImageItem File, int Index, bool Strip, bool Selectable, bool Lazy);
 
 /// <summary>A gallery: its first tiles and what it asks /lgtm/images for the rest.</summary>
 public sealed record GalleryModel(List<ImageItem> Items, bool Find = false, string? Group = null, string? Scene = null, string? Q = null,
-    bool Strip = false, bool Selectable = false, FolderFilter? Folder = null)
+    bool Strip = false, bool Selectable = false, FolderFilter? Folder = null, bool Lazy = false)
 {
     public string FolderParam => Folder is { None: true } ? "none" : Folder?.Id?.ToString(CultureInfo.InvariantCulture) ?? "";
 }

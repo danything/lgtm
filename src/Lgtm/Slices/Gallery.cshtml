@@ -4,13 +4,13 @@
 <div data-c="gallery" class="tiles @(Model.Strip ? "strip" : "")" data-gallery data-find="@(Model.Find ? "true" : "false")" data-folder="@Model.FolderParam" data-group="@Model.Group" data-scene="@Model.Scene" data-q="@Model.Q" data-count="@Model.Items.Count">
     @for (var i = 0; i < Model.Items.Count; i++)
     {
-        @(await RenderPartialAsync(Tile.Create(new TileModel(Model.Items[i], i, Model.Strip, Model.Selectable))))
+        @(await RenderPartialAsync(Tile.Create(new TileModel(Model.Items[i], i, Model.Strip, Model.Selectable, Model.Lazy))))
     }
     @if (Model.Strip)
     {
         <div class="end" data-sentinel></div>
     }
-    <template data-tile>@(await RenderPartialAsync(Tile.Create(new TileModel(new ImageItem("", true, 1, 1, null), 99, Model.Strip, Model.Selectable))))</template>
+    <template data-tile>@(await RenderPartialAsync(Tile.Create(new TileModel(new ImageItem("", true, 1, 1, null), 99, Model.Strip, Model.Selectable, true))))</template>
 </div>
 @if (!Model.Strip)
 {

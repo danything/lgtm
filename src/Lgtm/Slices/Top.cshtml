@@ -65,7 +65,7 @@
     @if (Model.Rows.Count > 0)
     {
         @* Rows by content. Pictures just uploaded have no group yet, so 新着 comes first *@
-        @foreach (var r in Model.Rows)
+        @foreach (var (i, r) in Model.Rows.Index())
         {
             <section aria-labelledby="g-@r.Key">
                 <div class="head">
@@ -83,7 +83,8 @@
                         }
                     </nav>
                 }
-                @(await RenderPartialAsync(Gallery.Create(new GalleryModel(r.Images, Group: r.Group, Scene: r.Scene, Strip: true))))
+                @* Only the first two rows load at once; the rest wait until they are near the window *@
+                @(await RenderPartialAsync(Gallery.Create(new GalleryModel(r.Images, Group: r.Group, Scene: r.Scene, Strip: true, Lazy: i > 1))))
             </section>
         }
     }
