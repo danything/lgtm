@@ -91,7 +91,7 @@ COPY --from=wasm-out / client/lgtm/vendor/
 RUN bun run build
 # Moving between pages (danything/sutto)
 # renovate: datasource=github-releases depName=danything/sutto
-ARG SUTTO_VERSION=v1.5.0
+ARG SUTTO_VERSION=v1.6.0
 ADD --chmod=644 https://github.com/danything/sutto/releases/download/${SUTTO_VERSION}/sutto.js build/client/
 
 
